@@ -1351,7 +1351,7 @@ export const en: Messages = {
         'Send again.',
       ],
       grok: ['Open a terminal (PowerShell on Windows).', 'Type "grok login" and sign in with your grok.com account (an xAI API key also works).', 'Come back to this app and send again.'],
-      muse: ['Open a terminal (PowerShell on Windows).', 'Type "muse" to start it and sign in with your Meta account (if you have started it before, type "/login" inside it; this app never reads the sign-in).', 'Come back to this app and send again.'],
+      muse: ['Open a terminal (PowerShell on Windows).', 'Type "muse login" and sign in with your Meta account in the browser (if "muse" is not found, type "& \"$env:LOCALAPPDATA\\Programs\\muse\\muse.cmd\" login" instead; this is separate from the Muse website sign-in, and this app never reads the sign-in).', 'The Muse Code CLI needs a Meta account with a payment method (without one, it signs you out right after login with "requires a payment method").', 'Come back to this app and send again.'],
       copilot: ['Open a terminal (PowerShell on Windows).', 'Type "copilot login" and sign in with your GitHub account (this app never reads the sign-in).', 'A Copilot plan (Free, Pro, Pro+ and so on) is required.', 'Come back to this app and send again.'],
       kiro: ['Open a terminal (PowerShell on Windows).', 'Type "kiro-cli login" and follow the steps (this app never reads the sign-in).', '"kiro-cli whoami" shows whether you are signed in.', 'Come back to this app and send again.'],
     },

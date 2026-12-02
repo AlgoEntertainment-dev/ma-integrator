@@ -675,6 +675,10 @@ pub fn status_args(kind: AgentKind) -> Option<&'static [&'static str]> {
         AgentKind::Grok => Some(&["models"]),
         // 0.6.33：Kiro CLI は、公式の whoami（ログインしていれば「Logged in with …」）。GitHub Copilot CLI には無い
         AgentKind::Kiro => Some(&["whoami", "--format", "json"]),
+        // 0.6.55：Muse Code 1.4.25 の公式の usage（「Show your subscription allowance」。料金はかからない）。
+        // ログインしていなければ「not logged in: run `muse login` first」と出る。ログインのファイル（auth.json）は、
+        // ログアウトしたあとも残るので、ファイルのあるなしでは見分けない
+        AgentKind::Muse => Some(&["usage"]),
         _ => None,
     }
 }
@@ -747,9 +751,9 @@ pub fn login_args(kind: AgentKind) -> Option<&'static [&'static str]> {
         AgentKind::Opencode => Some(&["auth", "login"]),
         AgentKind::Cursor => Some(&["login"]),
         AgentKind::Grok => Some(&["login"]),
-        // 0.6.38：Muse Code には、公式の muse login が無い（0.6.34 の思い違い）。公式（auth）は、初めて起動したときにサインインし、
-        // あとからは画面の中の /login。だから、muse をそのまま開く
-        AgentKind::Muse => Some(&[]),
+        // 0.6.54：Muse Code 1.4.25 には、公式の muse login がある（muse --help の「login  Log in to a provider」。
+        // ログインしていないときの CLI のエラーも「run `muse login`」と言う）。0.6.38〜0.6.53 は muse をそのまま開いていた
+        AgentKind::Muse => Some(&["login"]),
         // 0.6.33：どちらも、公式のログインのコマンド（ブラウザで、利用者が進める）
         AgentKind::Copilot | AgentKind::Kiro => Some(&["login"]),
         _ => None,
@@ -824,6 +828,15 @@ pub fn read_status(kind: AgentKind, exit_code: Option<i32>, output: &str) -> Cli
             } else if exit_code == Some(0) && !lower.trim().is_empty() {
                 status.logged_in = Some(true);
                 status.method = Some("subscription".to_string());
+            }
+        }
+        // 0.6.55：Muse Code の usage。「ログインしていない」か「支払い方法が要る」（支払い方法の無い Meta のアカウントは、
+        // ログインの直後に CLI が外す）なら false。成功すればログインしている。払い方は、ここでは決めない（cliBilling で「定額か不明」）
+        AgentKind::Muse => {
+            if not_in || lower.contains("payment method") {
+                status.logged_in = Some(false);
+            } else if exit_code == Some(0) {
+                status.logged_in = Some(true);
             }
         }
         AgentKind::Cursor => {
@@ -1156,7 +1169,15 @@ mod tests {
         assert!(OPT_IN_SEAT_KINDS.iter().all(|k| is_seat_kind(*k) && !CLI_SEAT_KINDS.contains(k) && !GOOGLE_SEAT_KINDS.contains(k)));
         // 0.6.34：設定なしで席にできる（呼び出しに opt_in は要らない）
         assert!([AgentKind::Grok, AgentKind::Muse].iter().all(|k| LOGIN_AT_CALL_SEAT_KINDS.contains(k) && !OPT_IN_SEAT_KINDS.contains(k)));
-        assert_eq!(login_args(AgentKind::Muse), Some(&[][..]));
+        assert_eq!(login_args(AgentKind::Muse), Some(&["login"][..]));
+        // 0.6.55：Muse Code は、公式の usage で見分ける（料金はかからない）。出力は、1.4.25 で実際に出たもの
+        assert_eq!(status_args(AgentKind::Muse), Some(&["usage"][..]));
+        assert_eq!(read_status(AgentKind::Muse, Some(1), "muse usage: not logged in: run `muse login` first").logged_in, Some(false));
+        let no_payment = "Muse Code requires a payment method — subscribe at https://accountscenter.meta.com/muse_code/, then log in again.";
+        assert_eq!(read_status(AgentKind::Muse, Some(1), no_payment).logged_in, Some(false));
+        assert_eq!(read_status(AgentKind::Muse, Some(0), "allowance").logged_in, Some(true));
+        assert_eq!(read_status(AgentKind::Muse, Some(0), "allowance").method, None);
+        assert_eq!(read_status(AgentKind::Muse, None, "").logged_in, None);
         let grok = seat_args(AgentKind::Grok, None, None, None, &[], true, dir, Some(Path::new("/w/scratch"))).unwrap().join(" ");
         assert!(grok.starts_with("--permission-mode default --tools Read,Grep,Glob --disallowed-tools search_tool,use_tool,Agent,web_search,web_fetch --deny Bash,Edit,Write"), "{grok}");
         assert!(grok.contains("--output-format streaming-json") && grok.contains("--cwd /w/scratch/work") && grok.contains("--max-turns 30"), "{grok}");
@@ -1205,7 +1226,6 @@ Available models:
         );
         assert_eq!(read_status(AgentKind::Grok, Some(0), "Error: not authenticated. Run grok login").logged_in, Some(false));
         assert_eq!(read_status(AgentKind::Grok, Some(2), "error: unrecognized subcommand").logged_in, None);
-        assert_eq!(status_args(AgentKind::Muse), None);
     }
 
     /// 0.6.33：GitHub Copilot CLI は設定なしで、Kiro CLI は設定でオンにしたときだけ、読むだけの席にする。作業者にはしない

@@ -1343,7 +1343,8 @@ export const ja = {
       grok: ['ターミナル（Windows は PowerShell）を開きます。', '「grok login」と打って、画面の案内どおりに grok.com のアカウントでログインします（xAI の API キーでも使えます）。', 'このアプリに戻って、もう一度送ります。'],
       muse: [
         'ターミナル（Windows は PowerShell）を開きます。',
-        '「muse」と打って起動し、画面の案内どおりに Meta のアカウントでログインします（前に起動したことがあれば、画面の中で「/login」と打ちます。このアプリは、ログインの情報を読みません）。',
+        '「muse login」と打ち、ブラウザで Meta のアカウントでログインします（「muse」が見つからないと出たら、「& "$env:LOCALAPPDATA\\Programs\\muse\\muse.cmd" login」と打ちます。ウェブの Muse のログインとは別です。このアプリは、ログインの情報を読みません）。',
+        'Muse Code の CLI は、支払い方法を登録した Meta のアカウントでないと使えません（無いと、ログインの直後に「requires a payment method」と出て外れます）。',
         'このアプリに戻って、もう一度送ります。',
       ],
       copilot: [

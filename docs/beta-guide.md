@@ -1,4 +1,4 @@
-# MA Integrator ベータ版の手引き（0.8.34） / Beta guide (0.8.34)
+# MA Integrator ベータ版の手引き（0.8.35） / Beta guide (0.8.35)
 
 <img src="../src-tauri/icons/128x128.png" width="64" height="64" alt="MA Integrator のアイコン / MA Integrator icon">
 
@@ -15,10 +15,11 @@
 
 ### 配るもの
 
-- `MAIntegrator_0.8.34_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
+- `MAIntegrator_0.8.35_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
 - **署名がありません。** 入れるときに Windows の警告が出ます（下の「入れ方」）。
 - **自動の更新はありません。** 新しい版は【送り先】でお知らせします。新しいインストーラーを上から入れてください（会話・設定・キーは残ります）。
-- **0.8.33 との違い：** 使っていなかったライセンスと支払いの仕組みを、アプリから消しました（0.8.29 から、全部の機能が無料です）。できることは変わりません。スマホからの遠隔操作も、そのまま使えます。
+- **0.8.34 との違い：** Muse Code にログインしていないとき、AI の席の欄に「使えます」ではなく「ログインしていません」と出るようにしました。「ログインする」は、公式の `muse login` を開きます。Muse Code の CLI は、支払い方法を登録した Meta のアカウントが要ります。
+- **0.8.33 との違い（0.8.34 で）：** 使っていなかったライセンスと支払いの仕組みを、アプリから消しました（0.8.29 から、全部の機能が無料です）。できることは変わりません。スマホからの遠隔操作も、そのまま使えます。
 - **0.8.32 との違い（0.8.33 で）：** Muse Code にログインしていないとき、ほかのエラーではなく「ログインしていません」の案内（`muse login` の手順つき）が出るようにしました。開発の中身（公開用の写しを作るしくみ）も足しました。
 - **0.8.31 との違い（0.8.32 で）：** お金と安全の見直しをしました。Grok Build・Muse Code の CLI は、定額で動くと言い切れないので、「定額か不明」と出し、自動では選びません。API キーで動いた CLI が料金を知らせないときは、0 ドルでなく「料金不明」と出します。1つの返事で画像などを何枚も頼んでも、予算を超えないようにしました。3D・動画などが、会社に受け付けられたあとに失敗したり止めたりしたときも、かかった額を数えます。作業者（コーディングエージェント）が、このアプリを操作する MCP を使えないようにし、アプリが動かす git に、秘密の環境変数を渡さないようにしました。
 - **0.8.30 との違い（0.8.31 で）：** アプリの名前を「MA Integration」から「**MA Integrator**」に変えました。0.8.30 の上から入れると、前の名前の版は「インストールされているアプリ」から消え、スタートメニューのショートカットも新しい名前になります。会話・設定・キーは、そのまま使えます。API キーで動く CLI（Gemini CLI の作業者・API キーでログインした Claude Code など）は、「定額（CLI）」でなく「従量（API）」の欄に出し、「料金がかかります」と出すようにしました。自動で席を選ぶときは、定額と分かる CLI だけを選びます。
@@ -77,7 +78,7 @@
 1. 【送り先】から、インストーラーを受け取ります。ブラウザが「一般的にダウンロードされていません」と出したら、「保存」（Edge は「…」→「保存」→「保持する」）を選びます。
 2. ダブルクリックすると、青い画面「**Windows によって PC が保護されました**」が出ます。署名を付けていないためです。
    1. 「**詳細情報**」を押します。
-   2. 「アプリ：MAIntegrator_0.8.34_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
+   2. 「アプリ：MAIntegrator_0.8.35_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
    3. 「**実行**」を押します。
 3. 「次へ」→「インストール」→「完了」。スタートメニューの「**MA Integrator**」から起動します。
 
@@ -161,10 +162,11 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 
 ### What you get
 
-- `MAIntegrator_0.8.34_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
+- `MAIntegrator_0.8.35_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
 - **It is not signed.** Windows shows a warning when you install it (see "Install").
 - **There are no automatic updates.** New versions are announced at 【contact】. Install the new installer over the old one (your conversations, settings and keys stay).
-- **Changes since 0.8.33:** The unused license and payment code has been removed from the app (every feature has been free since 0.8.29). Nothing you can do changes, and the phone remote keeps working.
+- **Changes since 0.8.34:** When Muse Code is not signed in, the AI seat panel now says "Not signed in" instead of "Available". "Sign in" opens the official `muse login`. The Muse Code CLI needs a Meta account with a payment method.
+- **Changes in 0.8.34 (since 0.8.33):** The unused license and payment code has been removed from the app (every feature has been free since 0.8.29). Nothing you can do changes, and the phone remote keeps working.
 - **Changes in 0.8.33 (since 0.8.32):** When Muse Code is not logged in, the app now shows the "not logged in" guide (with the `muse login` steps) instead of a generic error.
 - **Changes in 0.8.32 (since 0.8.31):** A review of money and safety. Grok Build and Muse Code CLIs are now shown as "plan or unknown" because we cannot be sure they run on your plan, and they are never picked automatically. When a CLI that ran on an API key does not report its cost, the reply now says "cost unknown" instead of $0. Asking for several images (or other paid items) in one reply can no longer go over the budget. When 3D, video and similar jobs fail or are stopped after the service accepted them, the cost is still counted. Coding agents can no longer use the MCP that controls this app, and the git commands the app runs no longer receive secret environment variables.
 - **Changes in 0.8.31 (since 0.8.30):** The app is now called **MA Integrator** (formerly "MA Integration"). Installing over 0.8.30 removes the old name from "Installed apps" and renames the Start menu shortcut. Your conversations, settings and keys stay as they are. CLIs that run on an API key (the Gemini CLI worker, Claude Code signed in with an API key, and so on) are now listed under "Pay per use (API)" instead of "Plan (CLI)", with a note that charges apply. When the app picks a seat for you, it only picks CLIs known to run on your plan.
@@ -219,7 +221,7 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 1. Get the installer from 【contact】. If your browser says the file "isn't commonly downloaded", choose "Keep" (Edge: "..." → "Keep" → "Keep anyway").
 2. Double-click it. A blue screen "**Windows protected your PC**" appears, because the installer is not signed.
    1. Click "**More info**".
-   2. It shows "App: MAIntegrator_0.8.34_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
+   2. It shows "App: MAIntegrator_0.8.35_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
    3. Click "**Run anyway**".
 3. "Next" → "Install" → "Finish". Start "**MA Integrator**" from the Start menu.
 
