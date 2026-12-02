@@ -1,0 +1,133 @@
+# テスト・型チェック・ビルドの本体。ほかのワークフロー（ci・release）から呼ばれる。これだけでは、動かない。
+#
+# 入力：
+#   all_os           … Rust 側のテストを、Linux・macOS・Windows の3つで動かす（false なら、Linux だけ）
+#   rust_always      … Rust 側が変わっていなくても、Rust 側のテストを動かす（リリースの前と、手で動かしたとき）
+#   regenerate_lists … OSS の一覧と、ライセンスの全文を、先に作り直してから確かめる（Dependabot のプルリクエスト）。
+#                      作り直したものは、この実行の中の置き場所（Artifacts の oss-lists）に置く。呼んだ側が、プルリクエストに足す
+#
+# 使う権限は、読み取りだけ。秘密情報は、使わない。
+name: tests
+
+on:
+  workflow_call:
+    inputs:
+      all_os:
+        type: boolean
+        default: false
+      rust_always:
+        type: boolean
+        default: false
+      regenerate_lists:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # まとめて push したときに、その全部のコミットを見比べられるように、履歴を全部取る
+          fetch-depth: 0
+          # 取ってきたコードや、入れた部品のスクリプトから、リポジトリに書き込める手がかりを、残さない
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Dependabot のプルリクエスト：使っている部品の版が変わるので、OSS の一覧と、ライセンスの全文を、先に作り直す。
+      # このあとのテストは、作り直したものを使って確かめる（Rust 側の一覧は、cargo が要る。Linux の実行環境には、入っている）
+      - name: OSS の一覧と、ライセンスの全文を、作り直す
+        if: inputs.regenerate_lists
+        run: npm run licenses
+      - name: 作り直したものを、この実行の中の置き場所に置く
+        if: inputs.regenerate_lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: oss-lists
+          path: |
+            src/licenses.json
+            THIRD-PARTY-LICENSES.md
+            THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+          retention-days: 3
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npx vite build
+      - id: rust
+        name: Rust 側が変わったかを調べる
+        env:
+          # 比べる相手：push なら、push の前のコミット。プルリクエストなら、もとのブランチの先頭
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # 比べる相手が分からない（新しいブランチ、手で動かしたとき）・履歴に無いときは、1つ前のコミットと比べる
+          BASE="$BEFORE"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="HEAD^"; fi
+          echo "比べる相手：$BASE"
+          # まとめて push したときは、その全部のコミットの中に、Rust 側の変更が1つでもあれば、Rust のテストを動かす
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(src-tauri/|crates/|mobile/src-tauri/|Cargo\.(toml|lock)$|app\.config\.json$|providers/)'; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+    outputs:
+      rust: ${{ steps.rust.outputs.changed }}
+
+  rust:
+    needs: test
+    if: inputs.rust_always || needs.test.outputs.rust == 'true'
+    # OS ごとに違う処理（エージェントの探し方と起動、子プロセスの止め方、隔離、パスの扱い）がある。
+    # 3つの OS で確かめるのは、main へのプルリクエスト・リリースの前・手で動かしたとき。ふだんの push は、Linux だけ
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.all_os && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      # GitHub の Windows の実行環境は、管理者の権限で動く。アプリは、管理者の権限ではエージェントを起動しないので、
+      # そのままでは、起動のテストが通らない。テストのビルドにだけある切り替えで、テストを進める（配るアプリには、入らない）
+      MAIC_TEST_ELEVATED_OK: ${{ matrix.os == 'windows-latest' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Tauri が要る OS のライブラリを入れる
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Rust のプロジェクトは、リポジトリの直下。ビルドの出力先は src-tauri/target
+          workspaces: ". -> src-tauri/target"
+      - run: npm ci
+      - name: 作り直した OSS の一覧を、受け取る（Dependabot のプルリクエスト）
+        if: inputs.regenerate_lists && matrix.os == 'ubuntu-latest'
+        uses: actions/download-artifact@v4
+        with:
+          name: oss-lists
+          path: .
+      # OSS の一覧と、ライセンスの全文が、古いままになっていないかを確かめる（Rust 側は、cargo があるここでだけ確かめられる。1つの OS で足りる）
+      - if: matrix.os == 'ubuntu-latest'
+        run: npm run licenses -- --check
+      # Rust 側は、画面側のビルド結果（dist）を埋め込むので、先に作る
+      - run: npx vite build
+      # 書き方の決まり（rustfmt）と、clippy の注意。注意が1つでもあれば、落とす（1つの OS で足りる）
+      - if: matrix.os == 'ubuntu-latest'
+        run: cargo fmt --all -- --check
+      # サーバー版は、エンジン（dist-engine）を埋め込むので、clippy の前に作る
+      - if: matrix.os == 'ubuntu-latest'
+        run: npm run build:engine
+      - if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: npm run test:rust

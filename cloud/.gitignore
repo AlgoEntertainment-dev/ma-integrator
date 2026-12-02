@@ -1,0 +1,5 @@
+node_modules
+# cdk synth が作る、組み立ての結果
+cdk.out
+# 手元のサーバーが、試験用の署名の鍵を置く場所（--keep-key を付けたときだけ）
+.dev

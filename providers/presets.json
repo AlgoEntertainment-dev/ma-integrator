@@ -1,0 +1,2491 @@
+{
+ "source": "https://models.dev/api.json",
+ "license": "models.dev — MIT License, Copyright (c) 2025 models.dev. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+ "generated": "2026-12-02",
+ "providers": [
+  {
+   "id": "groq",
+   "label": "Groq",
+   "baseUrl": "https://api.groq.com/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://console.groq.com/keys",
+   "doc": "https://console.groq.com/docs/models",
+   "verified": true
+  },
+  {
+   "id": "mistral",
+   "label": "Mistral AI",
+   "baseUrl": "https://api.mistral.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://console.mistral.ai/api-keys",
+   "doc": "https://docs.mistral.ai/getting-started/models/",
+   "verified": true
+  },
+  {
+   "id": "together",
+   "label": "Together AI",
+   "baseUrl": "https://api.together.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://api.together.ai/settings/projects/~current/api-keys",
+   "doc": "https://docs.together.ai/docs/serverless-models",
+   "verified": true
+  },
+  {
+   "id": "cerebras",
+   "label": "Cerebras",
+   "baseUrl": "https://api.cerebras.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://cloud.cerebras.ai",
+   "doc": "https://inference-docs.cerebras.ai/models/overview",
+   "verified": true
+  },
+  {
+   "id": "moonshot",
+   "label": "Moonshot AI（Kimi）",
+   "baseUrl": "https://api.moonshot.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://platform.kimi.ai/console/api-keys",
+   "doc": "https://platform.kimi.ai/docs/api/chat",
+   "verified": true
+  },
+  {
+   "id": "huggingface",
+   "label": "Hugging Face",
+   "baseUrl": "https://router.huggingface.co/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://huggingface.co/settings/tokens",
+   "doc": "https://huggingface.co/docs/inference-providers",
+   "verified": true
+  },
+  {
+   "id": "sambanova",
+   "label": "SambaNova",
+   "baseUrl": "https://api.sambanova.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://cloud.sambanova.ai",
+   "doc": "https://docs.sambanova.ai/cloud/docs/get-started/supported-models",
+   "verified": true
+  },
+  {
+   "id": "novita",
+   "label": "Novita AI",
+   "baseUrl": "https://api.novita.ai/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://novita.ai/settings/key-management",
+   "doc": "https://novita.ai/docs/guides/introduction",
+   "verified": true
+  },
+  {
+   "id": "azure",
+   "label": "Azure OpenAI（Microsoft Foundry）",
+   "baseUrl": "https://{RESOURCE}.openai.azure.com/openai/v1",
+   "format": "openai",
+   "auth": "api-key",
+   "doc": "https://learn.microsoft.com/en-us/rest/api/microsoft-foundry/azureopenai/models",
+   "verified": true
+  },
+  {
+   "id": "amazon-bedrock",
+   "label": "Amazon Bedrock",
+   "baseUrl": "https://bedrock-mantle.{REGION}.api.aws/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://console.aws.amazon.com/bedrock",
+   "doc": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+   "verified": true
+  },
+  {
+   "id": "cohere",
+   "label": "Cohere",
+   "baseUrl": "https://api.cohere.ai/compatibility/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://dashboard.cohere.com/api-keys",
+   "doc": "https://docs.cohere.com/docs/models",
+   "verified": true
+  },
+  {
+   "id": "deepinfra",
+   "label": "DeepInfra",
+   "baseUrl": "https://api.deepinfra.com/v1/openai",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://deepinfra.com/dash/keys",
+   "doc": "https://deepinfra.com/models",
+   "verified": true
+  },
+  {
+   "id": "venice",
+   "label": "Venice AI",
+   "baseUrl": "https://api.venice.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://venice.ai/settings/api",
+   "doc": "https://docs.venice.ai",
+   "verified": true
+  },
+  {
+   "id": "aihubmix",
+   "label": "AIHubMix",
+   "baseUrl": "https://aihubmix.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "keys": "https://console.aihubmix.com",
+   "doc": "https://docs.aihubmix.com",
+   "verified": true
+  },
+  {
+   "id": "perplexity",
+   "label": "Perplexity（Sonar）",
+   "baseUrl": "https://api.perplexity.ai",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.perplexity.ai/api-reference/chat-completions-post"
+  },
+  {
+   "id": "ollama",
+   "label": "Ollama（この PC）",
+   "baseUrl": "http://localhost:11434/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "verified": true
+  },
+  {
+   "id": "lmstudio",
+   "label": "LM Studio（この PC）",
+   "baseUrl": "http://localhost:1234/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://lmstudio.ai/models",
+   "verified": true
+  },
+  {
+   "id": "302ai",
+   "label": "302.AI",
+   "baseUrl": "https://api.302.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://doc.302.ai"
+  },
+  {
+   "id": "abacus",
+   "label": "Abacus",
+   "baseUrl": "https://routellm.abacus.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://abacus.ai/help/api"
+  },
+  {
+   "id": "abliteratedllm",
+   "label": "AbliteratedLLM",
+   "baseUrl": "https://api.abliteratedllm.dev/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://abliteratedllm.dev/docs/models"
+  },
+  {
+   "id": "abliteration-ai",
+   "label": "abliteration.ai",
+   "baseUrl": "https://api.abliteration.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.abliteration.ai/models"
+  },
+  {
+   "id": "above",
+   "label": "above.dev",
+   "baseUrl": "https://api.above.dev/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://above.dev/docs"
+  },
+  {
+   "id": "adaption",
+   "label": "Adaption",
+   "baseUrl": "https://api.prod.adaptionlabs.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.adaptionlabs.ai"
+  },
+  {
+   "id": "adzuki",
+   "label": "Adzuki AI",
+   "baseUrl": "https://adzukiai.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://adzukiai.com/docs"
+  },
+  {
+   "id": "agentrouter",
+   "label": "AgentRouter",
+   "baseUrl": "https://agentrouter.org/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://agentrouter.org/docs/opencode.html"
+  },
+  {
+   "id": "agnes",
+   "label": "Agnes AI",
+   "baseUrl": "https://apihub.agnes-ai.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://agnes-ai.com/en/docs/overview"
+  },
+  {
+   "id": "ai-router",
+   "label": "AI-ROUTER",
+   "baseUrl": "https://api.ai-router.dev/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ai-router.dev/openai-compatible-api-gateway/"
+  },
+  {
+   "id": "aiand",
+   "label": "ai&",
+   "baseUrl": "https://api.aiand.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.aiand.com/"
+  },
+  {
+   "id": "aigrow",
+   "label": "AIGROW",
+   "baseUrl": "https://aigrow.gg/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://aigrow.gg/ai-api/guide"
+  },
+  {
+   "id": "aimlapi",
+   "label": "AI/ML API",
+   "baseUrl": "https://api.aimlapi.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.aimlapi.com"
+  },
+  {
+   "id": "ainetcafe",
+   "label": "ainetcafe",
+   "baseUrl": "https://microquickjs.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ainetcafe.com/k3/guides/"
+  },
+  {
+   "id": "aipg",
+   "label": "AI Power Grid",
+   "baseUrl": "https://api.aipowergrid.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://aipowergrid.io/docs/integrations"
+  },
+  {
+   "id": "aistupidlevel",
+   "label": "AI Stupid Level",
+   "baseUrl": "https://aistupidlevel.info/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://aistupidlevel.info/router/docs"
+  },
+  {
+   "id": "aixy",
+   "label": "Aixy",
+   "baseUrl": "https://api.aixy-gateway.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.aixy-gateway.com/integrations/overview"
+  },
+  {
+   "id": "aki-io",
+   "label": "AKI.IO",
+   "baseUrl": "https://aki.io/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://aki.io/docs/"
+  },
+  {
+   "id": "alibaba",
+   "label": "Alibaba",
+   "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.alibabacloud.com/help/en/model-studio/models"
+  },
+  {
+   "id": "alibaba-cn",
+   "label": "Alibaba (China)",
+   "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.alibabacloud.com/help/en/model-studio/models"
+  },
+  {
+   "id": "alibaba-coding-plan",
+   "label": "Alibaba Coding Plan",
+   "baseUrl": "https://coding-intl.dashscope.aliyuncs.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.alibabacloud.com/help/en/model-studio/coding-plan"
+  },
+  {
+   "id": "alibaba-coding-plan-cn",
+   "label": "Alibaba Coding Plan (China)",
+   "baseUrl": "https://coding.dashscope.aliyuncs.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://help.aliyun.com/zh/model-studio/coding-plan"
+  },
+  {
+   "id": "alibaba-token-plan",
+   "label": "Alibaba Token Plan",
+   "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.alibabacloud.com/help/en/model-studio/token-plan-overview"
+  },
+  {
+   "id": "alibaba-token-plan-cn",
+   "label": "Alibaba Token Plan (China)",
+   "baseUrl": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.alibabacloud.com/help/zh/model-studio/token-plan-overview"
+  },
+  {
+   "id": "ambient",
+   "label": "Ambient",
+   "baseUrl": "https://api.ambient.xyz/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ambient.xyz"
+  },
+  {
+   "id": "amd",
+   "label": "AMD",
+   "baseUrl": "https://developer.amd.com.cn/radeon/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://developer.amd.com.cn/radeon/tokenfactory"
+  },
+  {
+   "id": "amd-tokenlab",
+   "label": "AMD Token Lab",
+   "baseUrl": "https://api.tokenlab.amd.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://notebooks.amd.com/tokenlab"
+  },
+  {
+   "id": "anonrouter",
+   "label": "AnonRouter",
+   "baseUrl": "https://api.anonrouter.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.anonrouter.ai/models"
+  },
+  {
+   "id": "anyapi",
+   "label": "AnyAPI",
+   "baseUrl": "https://api.anyapi.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.anyapi.ai"
+  },
+  {
+   "id": "apiko",
+   "label": "APIKO",
+   "baseUrl": "https://api.apiko.app/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://apiko.app/docs/introduction"
+  },
+  {
+   "id": "arcee",
+   "label": "Arcee",
+   "baseUrl": "https://api.arcee.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.arcee.ai"
+  },
+  {
+   "id": "atomic-chat",
+   "label": "Atomic Chat",
+   "baseUrl": "http://127.0.0.1:1337/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://atomic.chat"
+  },
+  {
+   "id": "augure",
+   "label": "Augure",
+   "baseUrl": "https://api.augureai.ca/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://augureai.ca/docs/api"
+  },
+  {
+   "id": "auriko",
+   "label": "Auriko",
+   "baseUrl": "https://api.auriko.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.auriko.ai"
+  },
+  {
+   "id": "autarcho",
+   "label": "Autarcho",
+   "baseUrl": "https://api.autarcho.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://autarcho.com/use/"
+  },
+  {
+   "id": "bailing",
+   "label": "Bailing",
+   "baseUrl": "https://api.ant-ling.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://developer.ant-ling.com/zh-CN/docs"
+  },
+  {
+   "id": "baseten",
+   "label": "Baseten",
+   "baseUrl": "https://inference.baseten.co/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.baseten.co/inference/model-apis/overview"
+  },
+  {
+   "id": "bee",
+   "label": "Bee by HEOSSI",
+   "baseUrl": "https://api.bee.heossi.com/bee",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://bee.heossi.com/docs/sdks"
+  },
+  {
+   "id": "berget",
+   "label": "Berget.AI",
+   "baseUrl": "https://api.berget.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://api.berget.ai"
+  },
+  {
+   "id": "blueclaw",
+   "label": "Blue Claw",
+   "baseUrl": "https://openai.blueclaw.network/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://blueclaw.network"
+  },
+  {
+   "id": "bothub",
+   "label": "Bothub",
+   "baseUrl": "https://openai.bothub.ru/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://bothub.ru/models"
+  },
+  {
+   "id": "boundless",
+   "label": "Boundless",
+   "baseUrl": "https://api.inference.boundless.network/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://inference.boundless.network/models"
+  },
+  {
+   "id": "bumo",
+   "label": "Bumo Router",
+   "baseUrl": "https://router.bumo.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://bumo.ai/docs/api"
+  },
+  {
+   "id": "byteplus",
+   "label": "BytePlus ModelArk",
+   "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.byteplus.com/en/docs/ModelArk/1529329"
+  },
+  {
+   "id": "cedarllm",
+   "label": "CedarLLM",
+   "baseUrl": "https://api.cedarllm.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cedarllm.com/docs"
+  },
+  {
+   "id": "cheapaimodel",
+   "label": "cheapaimodel",
+   "baseUrl": "https://api.cheapaimodel.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cheapaimodel.ai/docs"
+  },
+  {
+   "id": "cheapest-token",
+   "label": "CheapestToken",
+   "baseUrl": "https://api.cheapest-token.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cheapest-token.com/docs/opencode"
+  },
+  {
+   "id": "cheapllm",
+   "label": "cheapllm.shop",
+   "baseUrl": "https://cheapllm.shop/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cheapllm.shop/docs"
+  },
+  {
+   "id": "chutes",
+   "label": "Chutes",
+   "baseUrl": "https://llm.chutes.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://llm.chutes.ai/v1/models"
+  },
+  {
+   "id": "claudinio",
+   "label": "Claudinio",
+   "baseUrl": "https://api.claudin.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://claudin.io"
+  },
+  {
+   "id": "cline-pass",
+   "label": "ClinePass",
+   "baseUrl": "https://api.cline.bot/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.cline.bot/getting-started/clinepass"
+  },
+  {
+   "id": "cloudcode",
+   "label": "CloudCode.ONE",
+   "baseUrl": "https://api.cloudcode.one/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cloudcode.one"
+  },
+  {
+   "id": "cloudferro-sherlock",
+   "label": "CloudFerro Sherlock",
+   "baseUrl": "https://api-sherlock.cloudferro.com/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.cloudferro.com/en/latest/sherlock/sherlock.html"
+  },
+  {
+   "id": "cloudflare-workers-ai",
+   "label": "Cloudflare Workers AI",
+   "baseUrl": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://developers.cloudflare.com/workers-ai/models/"
+  },
+  {
+   "id": "commandcode",
+   "label": "CommandCode",
+   "baseUrl": "https://api.commandcode.ai/provider/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://commandcode.ai/docs/provider"
+  },
+  {
+   "id": "concentrate",
+   "label": "Concentrate",
+   "baseUrl": "https://api.concentrate.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://concentrate.ai/docs"
+  },
+  {
+   "id": "confidential-ai",
+   "label": "Confidential AI",
+   "baseUrl": "https://api.confidential.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://confidential.ai/docs/inference-api/get-started"
+  },
+  {
+   "id": "coralbricks",
+   "label": "CoralBricks",
+   "baseUrl": "https://inference.coralbricks.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.coralbricks.ai/docs"
+  },
+  {
+   "id": "cortecs",
+   "label": "Cortecs",
+   "baseUrl": "https://api.cortecs.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://api.cortecs.ai/v1/models"
+  },
+  {
+   "id": "crossmodel",
+   "label": "CrossModel",
+   "baseUrl": "https://api.crossmodel.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.crossmodel.ai/docs"
+  },
+  {
+   "id": "crusoe",
+   "label": "Crusoe",
+   "baseUrl": "https://api.inference.crusoecloud.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.crusoe.ai/serverless-inference/overview/index.html"
+  },
+  {
+   "id": "daoxe",
+   "label": "DaoXE",
+   "baseUrl": "https://daoxe.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://daoxe.com/pricing"
+  },
+  {
+   "id": "databricks",
+   "label": "Databricks",
+   "baseUrl": "https://{DATABRICKS_HOST}/ai-gateway/mlflow/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.databricks.com/aws/en/machine-learning/foundation-models/"
+  },
+  {
+   "id": "digitalocean",
+   "label": "DigitalOcean",
+   "baseUrl": "https://inference.do-ai.run/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.digitalocean.com/products/gradient-ai-platform/details/models/"
+  },
+  {
+   "id": "dinference",
+   "label": "DInference",
+   "baseUrl": "https://api.dinference.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://dinference.com"
+  },
+  {
+   "id": "dothoosh",
+   "label": "DotHoosh",
+   "baseUrl": "https://gateway.dothoosh.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://gateway.dothoosh.com/docs"
+  },
+  {
+   "id": "doubleword",
+   "label": "Doubleword",
+   "baseUrl": "https://api.doubleword.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.doubleword.ai/inference-api/models"
+  },
+  {
+   "id": "drun",
+   "label": "D.Run (China)",
+   "baseUrl": "https://chat.d.run/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.d.run"
+  },
+  {
+   "id": "ebcloud",
+   "label": "EBCloud",
+   "baseUrl": "https://maas-api.ebcloud.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.ebtech.com/ai/model-api.html"
+  },
+  {
+   "id": "echo",
+   "label": "Echo",
+   "baseUrl": "https://echo.tracerml.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://app.tracerml.ai/docs"
+  },
+  {
+   "id": "edenai",
+   "label": "Eden AI",
+   "baseUrl": "https://api.edenai.run/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.edenai.co"
+  },
+  {
+   "id": "empiriolabs",
+   "label": "EmpirioLabs AI",
+   "baseUrl": "https://api.empiriolabs.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.empiriolabs.ai"
+  },
+  {
+   "id": "engy",
+   "label": "engy",
+   "baseUrl": "https://api.engy.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://engy.ai/pricing"
+  },
+  {
+   "id": "entrim",
+   "label": "Entrim",
+   "baseUrl": "https://api.entrim.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.entrim.ai/model-api/"
+  },
+  {
+   "id": "evroc",
+   "label": "evroc",
+   "baseUrl": "https://models.think.evroc.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.evroc.com/products/think/think.html"
+  },
+  {
+   "id": "ezkielyna",
+   "label": "Ezkielyna",
+   "baseUrl": "https://api.ezkielyna.store/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ezkielyna.store/models"
+  },
+  {
+   "id": "fastrouter",
+   "label": "FastRouter",
+   "baseUrl": "https://go.fastrouter.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://fastrouter.ai/models"
+  },
+  {
+   "id": "fiftyx",
+   "label": "50X",
+   "baseUrl": "https://api.ai.50x.energy/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ai.50x.energy/docs"
+  },
+  {
+   "id": "fireworks-ai",
+   "label": "Fireworks AI",
+   "baseUrl": "https://api.fireworks.ai/inference/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://fireworks.ai/docs/"
+  },
+  {
+   "id": "fortytwo",
+   "label": "Fortytwo",
+   "baseUrl": "https://api.fortytwo.network/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.fortytwo.network/docs/models"
+  },
+  {
+   "id": "freemodel",
+   "label": "FreeModel",
+   "baseUrl": "https://cc.freemodel.dev/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://freemodel.dev"
+  },
+  {
+   "id": "frequency",
+   "label": "Frequency",
+   "baseUrl": "https://llm.scalefrequency.com/v2",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.miraiminds.co/v2/llm"
+  },
+  {
+   "id": "friendli",
+   "label": "Friendli",
+   "baseUrl": "https://api.friendli.ai/serverless/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://friendli.ai/docs/guides/serverless_endpoints/introduction"
+  },
+  {
+   "id": "frogbot",
+   "label": "FrogBot",
+   "baseUrl": "https://app.frogbot.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.frogbot.ai"
+  },
+  {
+   "id": "gisoo",
+   "label": "Gisoo",
+   "baseUrl": "https://gisoo.pro/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://gisoo.pro/docs/models"
+  },
+  {
+   "id": "github-copilot",
+   "label": "GitHub Copilot",
+   "baseUrl": "https://api.githubcopilot.com",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.github.com/en/copilot"
+  },
+  {
+   "id": "gmicloud",
+   "label": "GMI Cloud",
+   "baseUrl": "https://api.gmi-serving.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.gmicloud.ai/inference-engine/api-reference/llm-api-reference"
+  },
+  {
+   "id": "graphn",
+   "label": "GraphN",
+   "baseUrl": "https://model.graphn.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://graphn.ai/docs/getting-started"
+  },
+  {
+   "id": "greenpt",
+   "label": "GreenPT",
+   "baseUrl": "https://api.greenpt.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.greenpt.ai"
+  },
+  {
+   "id": "helicone",
+   "label": "Helicone",
+   "baseUrl": "https://ai-gateway.helicone.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://helicone.ai/models"
+  },
+  {
+   "id": "hetzner",
+   "label": "Hetzner",
+   "baseUrl": "https://inference.hetzner.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://experiments.hetzner.com/docs/inference"
+  },
+  {
+   "id": "hopper",
+   "label": "Hopper",
+   "baseUrl": "https://api.withhopper.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://withhopper.com/agents/deepseek-v4.1-flash-1017"
+  },
+  {
+   "id": "hostinger-router",
+   "label": "Hostinger Router",
+   "baseUrl": "https://router.hostinger.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.hostinger.com/ai-router"
+  },
+  {
+   "id": "hpc-ai",
+   "label": "HPC-AI",
+   "baseUrl": "https://api.hpc-ai.com/inference/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.hpc-ai.com/doc/docs/quickstart/"
+  },
+  {
+   "id": "huawei-maas",
+   "label": "Huawei Cloud MAAS",
+   "baseUrl": "https://api.modelarts-maas.com/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://support.huaweicloud.com/model-call-maas/model-call-021.html"
+  },
+  {
+   "id": "hubris",
+   "label": "Hubris",
+   "baseUrl": "https://api.hubris.pw/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://hubris.pro/models"
+  },
+  {
+   "id": "humain",
+   "label": "HUMAIN",
+   "baseUrl": "https://api.node.humainaic.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.node.humain.com"
+  },
+  {
+   "id": "hyper",
+   "label": "Charm Hyper",
+   "baseUrl": "https://hyper.charm.land/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://hyper.charm.land"
+  },
+  {
+   "id": "impossibl",
+   "label": "Impossibl",
+   "baseUrl": "https://api.impossibl.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://impossibl.com/docs/models"
+  },
+  {
+   "id": "inception",
+   "label": "Inception",
+   "baseUrl": "https://api.inceptionlabs.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.inceptionlabs.ai/get-started/models"
+  },
+  {
+   "id": "inceptron",
+   "label": "Inceptron",
+   "baseUrl": "https://api.inceptron.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.inceptron.io"
+  },
+  {
+   "id": "inco",
+   "label": "Inco",
+   "baseUrl": "https://api.inco.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.inco.ai/docs"
+  },
+  {
+   "id": "infer",
+   "label": "Infer by Flow7",
+   "baseUrl": "https://infer.flow7.org/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://infer.flow7.org/opencode"
+  },
+  {
+   "id": "inferall",
+   "label": "InferAll",
+   "baseUrl": "https://api.inferall.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://inferall.ai/docs"
+  },
+  {
+   "id": "inference",
+   "label": "Inference",
+   "baseUrl": "https://api.inference.net/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://inference.net/models/"
+  },
+  {
+   "id": "inference-coop",
+   "label": "Inference Cooperative",
+   "baseUrl": "https://gateway.inference.coop/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://inference.coop"
+  },
+  {
+   "id": "inferenceapis",
+   "label": "Inference APIs",
+   "baseUrl": "https://api.inferenceapis.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://inferenceapis.com/models"
+  },
+  {
+   "id": "inferris",
+   "label": "Inferris",
+   "baseUrl": "https://api.inferris.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://inferris.ai/developers.md"
+  },
+  {
+   "id": "infersia",
+   "label": "Infersia",
+   "baseUrl": "https://api.infersia.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://infersia.com/models"
+  },
+  {
+   "id": "inferx",
+   "label": "InferX",
+   "baseUrl": "https://model.inferx.net/endpoints/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://model.inferx.net/catalog/endpoints"
+  },
+  {
+   "id": "infomaniak",
+   "label": "Infomaniak",
+   "baseUrl": "https://api.infomaniak.com/2/ai/{INFOMANIAK_PRODUCT_ID}/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.infomaniak.com/en/hosting/ai-services/open-source-models"
+  },
+  {
+   "id": "io-net",
+   "label": "IO.NET",
+   "baseUrl": "https://api.intelligence.io.solutions/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://io.net/docs/guides/intelligence/io-intelligence"
+  },
+  {
+   "id": "isoquant",
+   "label": "Isoquant",
+   "baseUrl": "https://api.isoquant.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://isoquant.ai/docs"
+  },
+  {
+   "id": "iteracompute",
+   "label": "IteraCompute",
+   "baseUrl": "https://api.iteracompute.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://iteracompute.com/docs.html"
+  },
+  {
+   "id": "jalapeno",
+   "label": "Jalapeno Cloud",
+   "baseUrl": "https://api.jalapeno-cloud.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.jalapeno-cloud.ai/docs/"
+  },
+  {
+   "id": "jiekou",
+   "label": "Jiekou.AI",
+   "baseUrl": "https://api.jiekou.ai/openai",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.jiekou.ai/docs/support/quickstart?utm_source=github_models.dev"
+  },
+  {
+   "id": "joingonka",
+   "label": "JoinGonka",
+   "baseUrl": "https://gate.joingonka.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://gate.joingonka.ai/docs/models"
+  },
+  {
+   "id": "jzstoken",
+   "label": "JZSTOKEN",
+   "baseUrl": "https://jzstoken.com/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://jzstoken.com"
+  },
+  {
+   "id": "keln",
+   "label": "Keln",
+   "baseUrl": "https://api.keln.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.keln.ai/models-pricing/"
+  },
+  {
+   "id": "kenari",
+   "label": "Kenari",
+   "baseUrl": "https://kenari.id/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://kenari.id/docs"
+  },
+  {
+   "id": "kilo",
+   "label": "Kilo Gateway",
+   "baseUrl": "https://api.kilo.ai/api/gateway",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://kilo.ai"
+  },
+  {
+   "id": "kimchi",
+   "label": "Kimchi Inference",
+   "baseUrl": "https://llm.kimchi.dev/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.kimchi.dev/docs/model-apis-pricing"
+  },
+  {
+   "id": "kimi-code-plan-cn",
+   "label": "Kimi For Coding (kimi.com)",
+   "baseUrl": "https://api.kimi.com/coding/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.kimi.com/code/docs/en/kimi-code/models.html"
+  },
+  {
+   "id": "kimi-code-plan-global",
+   "label": "Kimi For Coding (kimi.ai)",
+   "baseUrl": "https://api.kimi.ai/coding/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.kimi.com/code/docs/en/kimi-code/models.html"
+  },
+  {
+   "id": "kitani",
+   "label": "Kitani",
+   "baseUrl": "https://api.kitani.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://kitani.ai/docs"
+  },
+  {
+   "id": "klavo",
+   "label": "Klavo AI",
+   "baseUrl": "https://api.klavo.ru/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ai.klavo.ru/docs"
+  },
+  {
+   "id": "klokintegration",
+   "label": "klokintegration.se",
+   "baseUrl": "https://api-gw.klok.ipaas.se/proxy/kloker-key/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://klokintegration.se/docs/ai-api"
+  },
+  {
+   "id": "korouter",
+   "label": "KoRouter",
+   "baseUrl": "https://korouter.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://korouter.ai/docs"
+  },
+  {
+   "id": "kosmik",
+   "label": "Kosmik Compute",
+   "baseUrl": "https://api.koscompute.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://api.koscompute.com/docs/"
+  },
+  {
+   "id": "kuae-cloud-coding-plan",
+   "label": "KUAE Cloud Coding Plan",
+   "baseUrl": "https://coding-plan-endpoint.kuaecloud.net/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.mthreads.com/kuaecloud/kuaecloud-doc-online/coding_plan/"
+  },
+  {
+   "id": "kunavo",
+   "label": "Kunavo",
+   "baseUrl": "https://api.kunavo.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://kunavo.com/docs/quickstart?utm_source=models.dev&utm_medium=directory"
+  },
+  {
+   "id": "liquid",
+   "label": "Liquid Inference",
+   "baseUrl": "https://router.inference.ai.exchange/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://liquidinference.ai/docs"
+  },
+  {
+   "id": "lithosai",
+   "label": "LithosAI",
+   "baseUrl": "https://api.lithosai.cloud/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.lithosai.com"
+  },
+  {
+   "id": "llmgateway",
+   "label": "DevPass (LLM Gateway)",
+   "baseUrl": "https://api.llmgateway.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://llmgateway.io/docs"
+  },
+  {
+   "id": "llmgateway-providers",
+   "label": "LLM Gateway",
+   "baseUrl": "https://api.llmgateway.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://llmgateway.io/docs"
+  },
+  {
+   "id": "llmtr",
+   "label": "LLMTR",
+   "baseUrl": "https://llmtr.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://llmtr.com/docs"
+  },
+  {
+   "id": "logits",
+   "label": "Logits",
+   "baseUrl": "https://api.logits.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://logits.com/docs"
+  },
+  {
+   "id": "longcat",
+   "label": "LongCat",
+   "baseUrl": "https://api.longcat.chat/openai",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://longcat.chat/platform/docs/"
+  },
+  {
+   "id": "lowrouter",
+   "label": "LowRouter",
+   "baseUrl": "https://api.lowrouter.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://lowrouter.ai/docs/models/available"
+  },
+  {
+   "id": "lucidquery",
+   "label": "LucidQuery",
+   "baseUrl": "https://api.lucidquery.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://lucidquery.com/docs"
+  },
+  {
+   "id": "lyceum",
+   "label": "Lyceum",
+   "baseUrl": "https://api.lyceum.technology/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.lyceum.technology/docs/inference/serverless"
+  },
+  {
+   "id": "lynkr",
+   "label": "Lynkr",
+   "baseUrl": "http://127.0.0.1:8081/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://github.com/Fast-Editor/Lynkr"
+  },
+  {
+   "id": "mallard",
+   "label": "Mallard AI",
+   "baseUrl": "https://api.mallardai.co.uk/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://mallardai.co.uk/docs/"
+  },
+  {
+   "id": "meganova",
+   "label": "Meganova",
+   "baseUrl": "https://api.meganova.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.meganova.ai"
+  },
+  {
+   "id": "melious",
+   "label": "Melious",
+   "baseUrl": "https://api.melious.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://melious.ai/docs/reference/models"
+  },
+  {
+   "id": "meragpt",
+   "label": "meraGPT",
+   "baseUrl": "https://meragpt.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://meragpt.com/docs/models"
+  },
+  {
+   "id": "minimax",
+   "label": "MiniMax (minimax.io)",
+   "baseUrl": "https://api.minimax.io/anthropic/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://platform.minimax.io/docs/guides/quickstart"
+  },
+  {
+   "id": "minimax-cn",
+   "label": "MiniMax (minimax.cn)",
+   "baseUrl": "https://api.minimax.cn/anthropic/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://platform.minimax.cn/docs/guides/quickstart-preparation"
+  },
+  {
+   "id": "minimax-cn-coding-plan",
+   "label": "MiniMax Token Plan (minimax.cn)",
+   "baseUrl": "https://api.minimax.cn/anthropic/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://platform.minimaxi.com/docs/token-plan/intro"
+  },
+  {
+   "id": "minimax-coding-plan",
+   "label": "MiniMax Token Plan (minimax.io)",
+   "baseUrl": "https://api.minimax.io/anthropic/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://platform.minimax.io/docs/token-plan/intro"
+  },
+  {
+   "id": "mixlayer",
+   "label": "Mixlayer",
+   "baseUrl": "https://models.mixlayer.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.mixlayer.com"
+  },
+  {
+   "id": "moark",
+   "label": "Moark",
+   "baseUrl": "https://moark.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://moark.com/docs/openapi/v1#tag/%E6%96%87%E6%9C%AC%E7%94%9F%E6%88%90"
+  },
+  {
+   "id": "modal",
+   "label": "Modal",
+   "baseUrl": "https://inference.us-west.modal.direct/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://modal.com/docs/guide/endpoints"
+  },
+  {
+   "id": "model-oracle-ai",
+   "label": "Model Oracle AI",
+   "baseUrl": "https://api.modeloracle.com/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://modeloracle.com/setup/"
+  },
+  {
+   "id": "modelis",
+   "label": "Modelis",
+   "baseUrl": "https://modelishub.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://modelishub.com/pricing"
+  },
+  {
+   "id": "modelscope",
+   "label": "ModelScope",
+   "baseUrl": "https://api-inference.modelscope.cn/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://modelscope.cn/docs/model-service/API-Inference/intro"
+  },
+  {
+   "id": "modular",
+   "label": "Modular",
+   "baseUrl": "https://api.modular.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.modular.com/models"
+  },
+  {
+   "id": "moneo",
+   "label": "Moneo",
+   "baseUrl": "https://api.moneo.one/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://moneo.one/api.html"
+  },
+  {
+   "id": "moonshotai-cn",
+   "label": "Moonshot AI (China)",
+   "baseUrl": "https://api.moonshot.cn/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.kimi.com/docs/api/chat"
+  },
+  {
+   "id": "morph",
+   "label": "Morph",
+   "baseUrl": "https://api.morphllm.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.morphllm.com/introduction"
+  },
+  {
+   "id": "munito",
+   "label": "Munito AI",
+   "baseUrl": "https://api.munito.ai/inference/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.munito.ai/models"
+  },
+  {
+   "id": "munito-eu",
+   "label": "Munito AI (EU)",
+   "baseUrl": "https://api.eu.munito.ai/inference/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.munito.ai/regions"
+  },
+  {
+   "id": "nan",
+   "label": "NaN",
+   "baseUrl": "https://api.nan.builders/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://nan.builders/docs/models"
+  },
+  {
+   "id": "nano-gpt",
+   "label": "NanoGPT",
+   "baseUrl": "https://nano-gpt.com/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.nano-gpt.com"
+  },
+  {
+   "id": "nearai",
+   "label": "NEAR AI Cloud",
+   "baseUrl": "https://cloud-api.near.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.near.ai/"
+  },
+  {
+   "id": "nebius",
+   "label": "Nebius Token Factory",
+   "baseUrl": "https://api.tokenfactory.nebius.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.tokenfactory.nebius.com/"
+  },
+  {
+   "id": "neosmith",
+   "label": "NeoSmith",
+   "baseUrl": "https://router.neosmith.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://neosmith.ai/docs"
+  },
+  {
+   "id": "neuralwatt",
+   "label": "Neuralwatt",
+   "baseUrl": "https://api.neuralwatt.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://portal.neuralwatt.com/docs"
+  },
+  {
+   "id": "nodecode",
+   "label": "Nodecode",
+   "baseUrl": "https://api.nodecode.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://nodecode.ai/docs/cyber"
+  },
+  {
+   "id": "nokeep",
+   "label": "nokeep",
+   "baseUrl": "https://nokeep.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://nokeep.ai/docs"
+  },
+  {
+   "id": "nova",
+   "label": "Nova",
+   "baseUrl": "https://api.nova.amazon.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://nova.amazon.com/dev/documentation"
+  },
+  {
+   "id": "nvidia",
+   "label": "Nvidia",
+   "baseUrl": "https://integrate.api.nvidia.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.api.nvidia.com/nim/"
+  },
+  {
+   "id": "oathbreaker",
+   "label": "Oathbreaker AI",
+   "baseUrl": "https://oathbreaker.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://oathbreaker.ai/docs"
+  },
+  {
+   "id": "obscurify",
+   "label": "Obscurify.ai",
+   "baseUrl": "https://obscurify.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://obscurify.ai/api-docs"
+  },
+  {
+   "id": "oci",
+   "label": "OCI Generative AI",
+   "baseUrl": "https://inference.generativeai.us-chicago-1.oci.oraclecloud.com/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.oracle.com/en-us/iaas/Content/generative-ai/pretrained-models.htm"
+  },
+  {
+   "id": "ofox",
+   "label": "Ofox",
+   "baseUrl": "https://api.ofox.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://ofox.ai/docs"
+  },
+  {
+   "id": "ollama-cloud",
+   "label": "Ollama Cloud",
+   "baseUrl": "https://ollama.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.ollama.com/cloud"
+  },
+  {
+   "id": "opencode",
+   "label": "OpenCode",
+   "baseUrl": "https://opencode.ai/inference/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://opencode.ai/v2/docs/console/models/"
+  },
+  {
+   "id": "opencode-go",
+   "label": "OpenCode Go",
+   "baseUrl": "https://opencode.ai/inference/go/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://opencode.ai/v2/docs/console/go/"
+  },
+  {
+   "id": "openreason",
+   "label": "OpenReason",
+   "baseUrl": "https://api.openreason.app/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://openreason.app/docs"
+  },
+  {
+   "id": "opper",
+   "label": "Opper",
+   "baseUrl": "https://api.opper.ai/v3/compat",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://opper.ai/models"
+  },
+  {
+   "id": "orcarouter",
+   "label": "OrcaRouter",
+   "baseUrl": "https://api.orcarouter.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.orcarouter.ai"
+  },
+  {
+   "id": "outerlabs",
+   "label": "Outer Labs",
+   "baseUrl": "https://api.outerlabs.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://outerlabs.ai/docs"
+  },
+  {
+   "id": "ovhcloud",
+   "label": "OVHcloud AI Endpoints",
+   "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog//"
+  },
+  {
+   "id": "paraloncloud",
+   "label": "ParalonCloud",
+   "baseUrl": "https://paraloncloud.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://paraloncloud.com/docs/inference-api"
+  },
+  {
+   "id": "pareto",
+   "label": "Pareto Inference",
+   "baseUrl": "https://api.paretoinference.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.paretoinference.com/"
+  },
+  {
+   "id": "pendra",
+   "label": "Pendra",
+   "baseUrl": "https://api.pendra.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://pendra.ai/docs/integrations/opencode"
+  },
+  {
+   "id": "phala",
+   "label": "Phala",
+   "baseUrl": "https://inference.phala.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.phala.com/phala-cloud/confidential-ai/confidential-model/confidential-ai-api"
+  },
+  {
+   "id": "phase",
+   "label": "Phase Router",
+   "baseUrl": "https://router.phase.xyz/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://router.phase.xyz/models"
+  },
+  {
+   "id": "pioneer",
+   "label": "Pioneer",
+   "baseUrl": "https://api.fastino.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://agent.fastino.ai/llms.txt"
+  },
+  {
+   "id": "poe",
+   "label": "Poe",
+   "baseUrl": "https://api.poe.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://creator.poe.com/docs/external-applications/openai-compatible-api"
+  },
+  {
+   "id": "poolside",
+   "label": "Poolside",
+   "baseUrl": "https://inference.poolside.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.poolside.ai"
+  },
+  {
+   "id": "powerspring",
+   "label": "Powerspring",
+   "baseUrl": "https://api.powerspring.eu/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://powerspring.eu/models"
+  },
+  {
+   "id": "primalabs",
+   "label": "PrimaLabs",
+   "baseUrl": "https://api.primalabs.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.primalabs.ai/inference/models"
+  },
+  {
+   "id": "prime",
+   "label": "Prime Inference",
+   "baseUrl": "https://api.pinference.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.primeintellect.ai/inference/overview"
+  },
+  {
+   "id": "privatemode-ai",
+   "label": "Privatemode",
+   "baseUrl": "http://localhost:8080/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.privatemode.ai/models/overview/"
+  },
+  {
+   "id": "proxystacks",
+   "label": "ProxyStacks Relay",
+   "baseUrl": "https://proxystacks.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://proxystacks.com/en/docs/opencode"
+  },
+  {
+   "id": "qihang-ai",
+   "label": "QiHang",
+   "baseUrl": "https://api.qhaigc.net/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.qhaigc.net/docs"
+  },
+  {
+   "id": "qiniu-ai",
+   "label": "Qiniu",
+   "baseUrl": "https://api.qnaigc.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://developer.qiniu.com/aitokenapi"
+  },
+  {
+   "id": "rayline",
+   "label": "Rayline",
+   "baseUrl": "https://api.rayline.ai/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://docs.rayline.ai/tools/opencode"
+  },
+  {
+   "id": "reflection",
+   "label": "Reflection",
+   "baseUrl": "https://api.reflection.ai/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://developers.reflection.ai/models"
+  },
+  {
+   "id": "refuseless",
+   "label": "Refuseless",
+   "baseUrl": "https://api.refuseless.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.refuseless.com/models"
+  },
+  {
+   "id": "regolo-ai",
+   "label": "Regolo AI",
+   "baseUrl": "https://api.regolo.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.regolo.ai/"
+  },
+  {
+   "id": "requesty",
+   "label": "Requesty",
+   "baseUrl": "https://router.requesty.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://requesty.ai/solution/llm-routing/models"
+  },
+  {
+   "id": "routing-run",
+   "label": "routing.run",
+   "baseUrl": "https://api.routing.run/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://app.routing.run/docs"
+  },
+  {
+   "id": "ruapi",
+   "label": "RuAPI",
+   "baseUrl": "https://www.ruapi.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.ruapi.ai/pricing?lng=en"
+  },
+  {
+   "id": "runcrate",
+   "label": "Runcrate",
+   "baseUrl": "https://api.runcrate.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.runcrate.ai/docs/models/overview"
+  },
+  {
+   "id": "runinfra",
+   "label": "RunInfra",
+   "baseUrl": "https://api.runinfra.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.rightnowai.co/docs/open-models"
+  },
+  {
+   "id": "sagg",
+   "label": "SAGG",
+   "baseUrl": "https://api.privatedeskai.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://api.privatedeskai.com/docs"
+  },
+  {
+   "id": "sakana",
+   "label": "Sakana AI",
+   "baseUrl": "https://api.sakana.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://console.sakana.ai/models"
+  },
+  {
+   "id": "sandbase",
+   "label": "SandBase",
+   "baseUrl": "https://api.sandbase.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.sandbase.ai/docs/model-api-reference/llm-models"
+  },
+  {
+   "id": "sarvam",
+   "label": "Sarvam AI",
+   "baseUrl": "https://api.sarvam.ai/v2",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.sarvam.ai/api/token-factory/models"
+  },
+  {
+   "id": "scaleway",
+   "label": "Scaleway",
+   "baseUrl": "https://api.scaleway.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.scaleway.com/en/docs/generative-apis/"
+  },
+  {
+   "id": "scnet-token-plan",
+   "label": "SCNet Token Plan",
+   "baseUrl": "https://api.scnet.cn/api/llm/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.scnet.cn/ac/openapi/doc/2.0/moduleapi/plans/token-plan.html"
+  },
+  {
+   "id": "scx-ai",
+   "label": "SCX.ai",
+   "baseUrl": "https://api.scx.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.scx.ai/docs"
+  },
+  {
+   "id": "sensenova",
+   "label": "SenseNova (China)",
+   "baseUrl": "https://token.sensenova.cn/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.sensenova.cn/docs"
+  },
+  {
+   "id": "siliconflow",
+   "label": "SiliconFlow",
+   "baseUrl": "https://api.siliconflow.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cloud.siliconflow.com/models"
+  },
+  {
+   "id": "siliconflow-cn",
+   "label": "SiliconFlow (China)",
+   "baseUrl": "https://api.siliconflow.cn/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cloud.siliconflow.com/models"
+  },
+  {
+   "id": "snowflake-cortex",
+   "label": "Snowflake Cortex",
+   "baseUrl": "https://{SNOWFLAKE_ACCOUNT}.snowflakecomputing.com/api/v2/cortex/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-rest-api"
+  },
+  {
+   "id": "sokkan",
+   "label": "SOKKAN Router",
+   "baseUrl": "https://router.sokkan.ch/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://router.sokkan.ch/docs"
+  },
+  {
+   "id": "sparrowcodes",
+   "label": "SparrowCodes",
+   "baseUrl": "https://api.sparrowcodes.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://sparrowcodes.com/models"
+  },
+  {
+   "id": "stackit",
+   "label": "STACKIT",
+   "baseUrl": "https://api.openai-compat.model-serving.eu01.onstackit.cloud/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.stackit.cloud/products/data-and-ai/ai-model-serving/basics/available-shared-models"
+  },
+  {
+   "id": "standardcompute",
+   "label": "Standard Compute",
+   "baseUrl": "https://api.stdcmpt.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.standardcompute.com/models"
+  },
+  {
+   "id": "steadyrouter",
+   "label": "SteadyRouter",
+   "baseUrl": "https://api.steadyrouter.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.steadyrouter.com/site/docs.html?utm_source=models.dev"
+  },
+  {
+   "id": "stepfun",
+   "label": "StepFun (China)",
+   "baseUrl": "https://api.stepfun.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.stepfun.com/docs/zh/overview/concept"
+  },
+  {
+   "id": "stepfun-ai",
+   "label": "StepFun (Global)",
+   "baseUrl": "https://api.stepfun.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.stepfun.ai/docs/en/overview/concept"
+  },
+  {
+   "id": "stepfun-ai-step-plan",
+   "label": "StepFun Step Plan (Global)",
+   "baseUrl": "https://api.stepfun.ai/step_plan/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.stepfun.ai/docs/en/step-plan/integrations/reasoning-api"
+  },
+  {
+   "id": "stepfun-step-plan",
+   "label": "StepFun Step Plan (China)",
+   "baseUrl": "https://api.stepfun.com/step_plan/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.stepfun.com/docs/zh/step-plan/integrations/reasoning-api"
+  },
+  {
+   "id": "stepping-stone",
+   "label": "stepping stone AG",
+   "baseUrl": "https://llm.stoney-cloud.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.stepping-stone.ch/en/products/artificial-intelligence"
+  },
+  {
+   "id": "subconscious",
+   "label": "Subconscious",
+   "baseUrl": "https://api.subconscious.dev/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://docs.subconscious.dev"
+  },
+  {
+   "id": "submodel",
+   "label": "submodel",
+   "baseUrl": "https://llm.submodel.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://submodel.gitbook.io"
+  },
+  {
+   "id": "superbot-gg",
+   "label": "superbot",
+   "baseUrl": "https://api.superbot.gg/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://superbot.gg/api"
+  },
+  {
+   "id": "synthetic",
+   "label": "Synthetic",
+   "baseUrl": "https://api.synthetic.new/openai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://synthetic.new/pricing"
+  },
+  {
+   "id": "synthorai",
+   "label": "Synthorai",
+   "baseUrl": "https://synthorai.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://synthorai.io/docs/"
+  },
+  {
+   "id": "teamorouter",
+   "label": "TeamoRouter",
+   "baseUrl": "https://api.teamorouter.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://teamorouter.com/docs/api-integration"
+  },
+  {
+   "id": "teapot-router",
+   "label": "Teapot Router",
+   "baseUrl": "https://api.teapotrouter.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://teapotrouter.com/docs"
+  },
+  {
+   "id": "tencent-coding-plan",
+   "label": "Tencent Coding Plan (China)",
+   "baseUrl": "https://api.lkeap.cloud.tencent.com/coding/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cloud.tencent.com/document/product/1772/128947"
+  },
+  {
+   "id": "tencent-token-plan",
+   "label": "Tencent Token Plan",
+   "baseUrl": "https://tokenhub.tencentmaas.com/plan/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cloud.tencent.com/document/product/1823/130060"
+  },
+  {
+   "id": "tencent-token-plan-intl",
+   "label": "Tencent Token Plan (International)",
+   "baseUrl": "https://tokenhub-intl.tencentcloudmaas.com/plan/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://intl.cloud.tencent.com/document/product/1300/81315"
+  },
+  {
+   "id": "tencent-tokenhub",
+   "label": "Tencent TokenHub",
+   "baseUrl": "https://tokenhub.tencentmaas.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://cloud.tencent.com/document/product/1823/130050"
+  },
+  {
+   "id": "tensorx",
+   "label": "TensorX",
+   "baseUrl": "https://api.tensorx.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.tensorx.ai/"
+  },
+  {
+   "id": "tenstorrent",
+   "label": "Tenstorrent",
+   "baseUrl": "https://console.tenstorrent.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://console.tenstorrent.com"
+  },
+  {
+   "id": "the-grid-ai",
+   "label": "The Grid AI",
+   "baseUrl": "https://api.thegrid.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://thegrid.ai/docs"
+  },
+  {
+   "id": "therouter",
+   "label": "TheRouter",
+   "baseUrl": "https://api.therouter.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://therouter.ai/docs/quickstart/"
+  },
+  {
+   "id": "thinkingmachines",
+   "label": "Thinking Machines",
+   "baseUrl": "https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api/v1",
+   "format": "anthropic",
+   "auth": "x-api-key",
+   "doc": "https://tinker-docs.thinkingmachines.ai/tinker/compatible-apis/anthropic/"
+  },
+  {
+   "id": "tinfoil",
+   "label": "Tinfoil",
+   "baseUrl": "https://inference.tinfoil.sh/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.tinfoil.sh"
+  },
+  {
+   "id": "toapis",
+   "label": "ToAPIs",
+   "baseUrl": "https://toapis.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.toapis.com"
+  },
+  {
+   "id": "tokengo",
+   "label": "TokenGo",
+   "baseUrl": "https://api.tokengo.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.tokengo.com/docs"
+  },
+  {
+   "id": "tokenharbor",
+   "label": "Token Harbor",
+   "baseUrl": "https://tokenharbor.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://tokenharbor.ai/docs"
+  },
+  {
+   "id": "tokenify",
+   "label": "Tokenify",
+   "baseUrl": "https://api.tokenify.dev/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.tokenify.dev/docs/"
+  },
+  {
+   "id": "tokenlab",
+   "label": "TokenLab",
+   "baseUrl": "https://api.tokenlab.sh/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://tokenlab.sh/docs"
+  },
+  {
+   "id": "tokenrouter",
+   "label": "TokenRouter",
+   "baseUrl": "https://api.tokenrouter.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.tokenrouter.com/docs/tokenrouter-feature-guide/"
+  },
+  {
+   "id": "tokenwatt",
+   "label": "TokenWatt",
+   "baseUrl": "https://api.tokenwatt.io/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.tokenwatt.io/api.html"
+  },
+  {
+   "id": "trustedrouter",
+   "label": "TrustedRouter",
+   "baseUrl": "https://api.trustedrouter.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://trustedrouter.com/docs"
+  },
+  {
+   "id": "trustedtokens",
+   "label": "TrustedTokens",
+   "baseUrl": "https://api.trustedtokens.eu/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://trustedtokens.eu/docs"
+  },
+  {
+   "id": "umans-ai",
+   "label": "Umans AI",
+   "baseUrl": "https://api.code.umans.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://app.umans.ai/offers/code/docs/orgs"
+  },
+  {
+   "id": "umans-ai-coding-plan",
+   "label": "Umans AI Coding Plan",
+   "baseUrl": "https://api.code.umans.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://app.umans.ai/offers/code/docs"
+  },
+  {
+   "id": "unbiased",
+   "label": "Pareto by Unbiased",
+   "baseUrl": "https://api.unbiased.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://unbiased.ai/developers/"
+  },
+  {
+   "id": "uncensuredai",
+   "label": "UncensuredAI",
+   "baseUrl": "https://uncensuredai.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://uncensuredai.com/en/api/reference"
+  },
+  {
+   "id": "unorouter",
+   "label": "UnoRouter",
+   "baseUrl": "https://api.unorouter.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://unorouter.com/models"
+  },
+  {
+   "id": "unrestricted",
+   "label": "Unrestricted",
+   "baseUrl": "https://api.unrestricted.sh/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://unrestricted.sh/reference"
+  },
+  {
+   "id": "uplinkswitch",
+   "label": "UplinkSwitch",
+   "baseUrl": "https://api.uplinkswitch.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://uplinkswitch.ai/models"
+  },
+  {
+   "id": "upstage",
+   "label": "Upstage",
+   "baseUrl": "https://api.upstage.ai/v1/solar",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://developers.upstage.ai/docs/apis/chat"
+  },
+  {
+   "id": "vancine",
+   "label": "Vancine",
+   "baseUrl": "https://vancine.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://vancine.com/docs"
+  },
+  {
+   "id": "verda",
+   "label": "Verda",
+   "baseUrl": "https://inference.verda.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.verda.com/inference/quickstart/"
+  },
+  {
+   "id": "vispark",
+   "label": "Vispark",
+   "baseUrl": "https://api.lab.vispark.in/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://lab.vispark.in/#vision"
+  },
+  {
+   "id": "vivgrid",
+   "label": "Vivgrid",
+   "baseUrl": "https://api.vivgrid.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.vivgrid.com/models"
+  },
+  {
+   "id": "volcengine",
+   "label": "Volcengine Ark",
+   "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.volcengine.com/docs/82379/1330310"
+  },
+  {
+   "id": "volcengine-coding-plan",
+   "label": "Volcengine Ark Coding Plan",
+   "baseUrl": "https://ark.cn-beijing.volces.com/api/coding/v3",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.volcengine.com/docs/82379/1928261"
+  },
+  {
+   "id": "vultr",
+   "label": "Vultr",
+   "baseUrl": "https://api.vultrinference.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://api.vultrinference.com/"
+  },
+  {
+   "id": "wafer-ai",
+   "label": "Wafer",
+   "baseUrl": "https://pass.wafer.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.wafer.ai/serverless/models"
+  },
+  {
+   "id": "wallaby",
+   "label": "Wallaby",
+   "baseUrl": "https://api.wallabytoken.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://wallabytoken.com/docs"
+  },
+  {
+   "id": "wally",
+   "label": "Wally",
+   "baseUrl": "https://inference.runanywhere.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.runanywhere.ai/wally-cloud/api"
+  },
+  {
+   "id": "wandb",
+   "label": "CoreWeave",
+   "baseUrl": "https://api.inference.wandb.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.coreweave.com/products/inference/serverless"
+  },
+  {
+   "id": "watt",
+   "label": "Watt Cloud",
+   "baseUrl": "https://api.watt-cloud.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.watt-cloud.com/docs/"
+  },
+  {
+   "id": "xiaomi",
+   "label": "Xiaomi",
+   "baseUrl": "https://api.xiaomimimo.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.xiaomimimo.com/#/docs"
+  },
+  {
+   "id": "xiaomi-token-plan-ams",
+   "label": "Xiaomi Token Plan (Europe)",
+   "baseUrl": "https://token-plan-ams.xiaomimimo.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.xiaomimimo.com/#/docs"
+  },
+  {
+   "id": "xiaomi-token-plan-cn",
+   "label": "Xiaomi Token Plan (China)",
+   "baseUrl": "https://token-plan-cn.xiaomimimo.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.xiaomimimo.com/#/docs"
+  },
+  {
+   "id": "xiaomi-token-plan-sgp",
+   "label": "Xiaomi Token Plan (Singapore)",
+   "baseUrl": "https://token-plan-sgp.xiaomimimo.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://platform.xiaomimimo.com/#/docs"
+  },
+  {
+   "id": "xpersona",
+   "label": "Xpersona",
+   "baseUrl": "https://www.xpersona.co/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://www.xpersona.co/docs"
+  },
+  {
+   "id": "xxapi",
+   "label": "xxapi",
+   "baseUrl": "https://xxapi.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.xxapi.ai/opencode"
+  },
+  {
+   "id": "zai",
+   "label": "Z.AI",
+   "baseUrl": "https://api.z.ai/api/paas/v4",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.z.ai/guides/overview/pricing"
+  },
+  {
+   "id": "zai-coding-plan",
+   "label": "Z.AI Coding Plan",
+   "baseUrl": "https://api.z.ai/api/coding/paas/v4",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.z.ai/devpack/overview"
+  },
+  {
+   "id": "zeldoc",
+   "label": "Zeldoc",
+   "baseUrl": "https://api.zeldoc.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.zeldoc.ai"
+  },
+  {
+   "id": "zenifra",
+   "label": "Zenifra",
+   "baseUrl": "https://ai.zenifra.com/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.zenifra.com"
+  },
+  {
+   "id": "zenmux",
+   "label": "ZenMux",
+   "baseUrl": "https://zenmux.ai/api/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.zenmux.ai"
+  },
+  {
+   "id": "zerogpu",
+   "label": "ZeroGPU",
+   "baseUrl": "https://api.zerogpu.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.zerogpu.ai/docs/model-catalog"
+  },
+  {
+   "id": "zhipuai",
+   "label": "Zhipu AI",
+   "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.bigmodel.cn/cn/guide/start/pricing"
+  },
+  {
+   "id": "zhipuai-coding-plan",
+   "label": "Zhipu AI Coding Plan",
+   "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://docs.bigmodel.cn/cn/coding-plan/overview"
+  },
+  {
+   "id": "zro",
+   "label": "Zro",
+   "baseUrl": "https://zro.moonmath.ai/v1",
+   "format": "openai",
+   "auth": "bearer",
+   "doc": "https://zro.moonmath.ai/"
+  }
+ ]
+}

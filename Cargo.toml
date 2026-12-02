@@ -1,0 +1,21 @@
+# Rust のプロジェクトの全体。
+# - crates/core   … 安全にかかわる共通の部品（中継の許可リスト、キー、エージェントの起動、隔離、作業場所、つなぎ方）
+# - src-tauri     … デスクトップ版（Tauri）
+# - crates/server … サーバー版（画面なしで動くエンジン）
+# - mobile/src-tauri … スマホ版（遠隔操作の画面だけ）
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/link", "crates/server", "src-tauri", "mobile/src-tauri"]
+
+[workspace.package]
+version = "0.8.33"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

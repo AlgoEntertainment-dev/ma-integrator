@@ -1,0 +1,68 @@
+# サーバー版の設定ファイルの見本。写して、自分の環境に合わせて書き換える。
+# 確かめ方：  <実行ファイル> check --config server.toml
+#
+# API キーは、ここには書かない。環境変数（MAIC_KEY_OPENAI など）か、秘密情報のフォルダから読む（下の [keys]）。
+
+# 画面に出す、このサーバーの名前
+name = "開発チームのサーバー"
+
+# データ（会話・設定・作業用のコピー・端末の一覧・このサーバーの鍵）の置き場所。
+# 持ち主だけが読めるようにしておくこと（起動のときに、権限を 700 にする）
+data_dir = "/var/lib/multiaichat"
+
+# チームで使う（メンバーと権限を使う）なら true。1人で使うなら、書かなくてよい
+# team = true
+
+# ---- つなぎ方（どちらか、または両方） ----
+
+# 1. 直接つなぐ（社内ネットワーク・VPN の中で）
+[listen]
+# 既定は、このマシンの中からだけ（127.0.0.1）。
+address = "127.0.0.1:8787"
+# このマシンの外から受け付けるときは、address を変えたうえで、下を true にする（はっきり選んだときだけ、開く）。
+# インターネットに、直接さらさないこと。社内ネットワークか VPN の中で使う。
+# public = true
+# 端末に知らせる宛先（組み合わせのコードに入る）。端末から見た、このサーバーの宛先を書く
+advertise = ["ws://10.0.0.5:8787"]
+
+# 2. 運営の中継を通す（このサーバーから、中継につなぎに行く。入口は開けない）
+# [relay]
+# url = "wss://relay.example.com"
+
+# ---- API キーの読み方 ----
+[keys]
+# "env"：環境変数から読む。名前は MAIC_KEY_OPENROUTER・MAIC_KEY_OPENAI・MAIC_KEY_ANTHROPIC・MAIC_KEY_GOOGLE・MAIC_KEY_DEEPSEEK・MAIC_KEY_XAI
+# "dir"：フォルダの中の、接続先の名前のファイルから読む（Docker や Kubernetes の秘密情報。例：/run/secrets/openai）。
+#        ほかの利用者が読めるファイル（権限が広すぎるもの）は、読まない
+source = "env"
+# dir = "/run/secrets"
+
+# ---- コーディングエージェント ----
+# このサーバーに入っていて、ログイン（または API キーの設定）が済んでいるものだけを書く。
+# 使えるのは、claude・codex・antigravity・gemini
+[agents]
+use = ["claude", "codex"]
+# Claude Code・Codex CLI も、API キー（環境変数 ANTHROPIC_API_KEY・CODEX_API_KEY）で動かすなら true。
+# 既定（false）は、そのツールで、自分でログインした契約で動く。
+# Google のツール（Antigravity CLI・Gemini CLI）は、この設定に関係なく、いつも API キー（GEMINI_API_KEY）でだけ動かす
+# api_keys = true
+# エージェントの中の下請け（サブエージェント）を、使わせないなら false（Claude Code・Codex CLI で効く）。
+# 書かなければ、そのツールの既定のまま。比較検証（docs/benchmark.md）で、条件をそろえるために使う
+# subagents = false
+
+# ---- 作業場所（git のリポジトリ） ----
+# つないでくる画面は、ここに書いた作業場所を、名前で選ぶだけ（場所は、指定できない）。
+# 使ってよいコマンドや、隔離できないエージェントへの同意も、ここで決める（画面からは、変えられない）。
+[[workspace]]
+name = "app"
+path = "/srv/repos/app"
+# 作業用のコピーを作った直後に、1回動かす準備のコマンド
+setup = "npm ci"
+# エージェントが終わったあとに動かす、テストのコマンド
+test = "npm test"
+# エージェントが使ってよいコマンド
+allowed = ["npm test", "npm run build"]
+# エージェントに、ネットワークを使わせる（既定は、使わせない）
+network = false
+# 隔離できないエージェントを、この作業場所で動かすことへの同意（要るものだけ）
+# consent = ["antigravity"]

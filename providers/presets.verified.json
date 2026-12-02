@@ -1,0 +1,157 @@
+[
+  {
+    "id": "groq",
+    "label": "Groq",
+    "baseUrl": "https://api.groq.com/openai/v1",
+    "keys": "https://console.groq.com/keys",
+    "checked": "2026-12-02 console.groq.com/docs/api-reference",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "mistral",
+    "label": "Mistral AI",
+    "baseUrl": "https://api.mistral.ai/v1",
+    "keys": "https://console.mistral.ai/api-keys",
+    "checked": "2026-12-02 docs.mistral.ai/api/endpoint/models",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "together",
+    "label": "Together AI",
+    "baseUrl": "https://api.together.ai/v1",
+    "keys": "https://api.together.ai/settings/projects/~current/api-keys",
+    "checked": "2026-12-02 docs.together.ai/docs/openai-api-compatibility",
+    "format": "openai",
+    "auth": "bearer",
+    "catalog": "togetherai"
+  },
+  {
+    "id": "cerebras",
+    "label": "Cerebras",
+    "baseUrl": "https://api.cerebras.ai/v1",
+    "keys": "https://cloud.cerebras.ai",
+    "checked": "2026-12-02 inference-docs.cerebras.ai/api-reference/models",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "moonshot",
+    "label": "Moonshot AI（Kimi）",
+    "baseUrl": "https://api.moonshot.ai/v1",
+    "keys": "https://platform.kimi.ai/console/api-keys",
+    "checked": "2026-12-02 platform.kimi.ai/docs/api/list-models",
+    "format": "openai",
+    "auth": "bearer",
+    "catalog": "moonshotai"
+  },
+  {
+    "id": "huggingface",
+    "label": "Hugging Face",
+    "baseUrl": "https://router.huggingface.co/v1",
+    "keys": "https://huggingface.co/settings/tokens",
+    "checked": "2026-12-02 huggingface.co/docs/inference-providers/hub-api",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "sambanova",
+    "label": "SambaNova",
+    "baseUrl": "https://api.sambanova.ai/v1",
+    "keys": "https://cloud.sambanova.ai",
+    "checked": "2026-12-02 docs.sambanova.ai",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "novita",
+    "label": "Novita AI",
+    "baseUrl": "https://api.novita.ai/openai/v1",
+    "keys": "https://novita.ai/settings/key-management",
+    "checked": "2026-12-02 docs.novita.ai/api-reference/model-apis-llm-list-models",
+    "format": "openai",
+    "auth": "bearer",
+    "catalog": "novita-ai"
+  },
+  {
+    "id": "azure",
+    "label": "Azure OpenAI（Microsoft Foundry）",
+    "baseUrl": "https://{RESOURCE}.openai.azure.com/openai/v1",
+    "doc": "https://learn.microsoft.com/en-us/rest/api/microsoft-foundry/azureopenai/models",
+    "checked": "2026-12-02 learn.microsoft.com/en-us/rest/api/microsoft-foundry/azureopenai/models（v1。api-key ヘッダー。model はデプロイの名前）",
+    "format": "openai",
+    "auth": "api-key"
+  },
+  {
+    "id": "amazon-bedrock",
+    "label": "Amazon Bedrock",
+    "baseUrl": "https://bedrock-mantle.{REGION}.api.aws/v1",
+    "keys": "https://console.aws.amazon.com/bedrock",
+    "checked": "2026-12-02 docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html（mantle。Bedrock の API キー。キーは地域ごと）",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "cohere",
+    "label": "Cohere",
+    "baseUrl": "https://api.cohere.ai/compatibility/v1",
+    "keys": "https://dashboard.cohere.com/api-keys",
+    "checked": "2026-12-02 docs.cohere.com/docs/compatibility-api（/models は互換の形では未確認。モデルは同梱の一覧から）",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "deepinfra",
+    "label": "DeepInfra",
+    "baseUrl": "https://api.deepinfra.com/v1/openai",
+    "keys": "https://deepinfra.com/dash/keys",
+    "checked": "2026-12-02 docs.deepinfra.com/chat/overview（モデルの一覧はベースの外。モデルは同梱の一覧から）",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "venice",
+    "label": "Venice AI",
+    "baseUrl": "https://api.venice.ai/api/v1",
+    "keys": "https://venice.ai/settings/api",
+    "checked": "2026-12-02 docs.venice.ai/overview/getting-started",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "aihubmix",
+    "label": "AIHubMix",
+    "baseUrl": "https://aihubmix.com/v1",
+    "keys": "https://console.aihubmix.com",
+    "checked": "2026-12-02 aihubmix.com/agents.md",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "perplexity",
+    "label": "Perplexity（Sonar）",
+    "baseUrl": "https://api.perplexity.ai",
+    "doc": "https://docs.perplexity.ai/api-reference/chat-completions-post",
+    "checked": "2026-12-02 docs.perplexity.ai（Sonar の Chat Completions は 2026-09-27 でサポートが終わった。呼び出しは今も動くとある。確かめ済みにはしない）",
+    "format": "openai",
+    "auth": "bearer",
+    "verified": false
+  },
+  {
+    "id": "ollama",
+    "label": "Ollama（この PC）",
+    "baseUrl": "http://localhost:11434/v1",
+    "checked": "2026-12-02 docs.ollama.com/api/openai-compatibility",
+    "format": "openai",
+    "auth": "bearer"
+  },
+  {
+    "id": "lmstudio",
+    "label": "LM Studio（この PC）",
+    "baseUrl": "http://localhost:1234/v1",
+    "checked": "2026-12-02 lmstudio.ai/docs/developer/openai-compat",
+    "format": "openai",
+    "auth": "bearer"
+  }
+]

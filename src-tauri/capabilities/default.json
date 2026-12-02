@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "画面（main）とエンジン（host）の窓に、Tauri の基本機能（イベントの受け渡しなど）だけを許可する",
+  "windows": ["main", "host"],
+  "permissions": ["core:default"]
+}

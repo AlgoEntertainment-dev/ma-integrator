@@ -1,0 +1,37 @@
+{
+  "name": "cloud",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "運営のサーバー（中継・通知・ライセンス）。AWS のサーバーレスで動かす",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "smoke": "node dev/smoke.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "synth": "cdk synth --quiet",
+    "diff": "cdk diff",
+    "public-key": "node dev/public-key.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.1170.0",
+    "@aws-sdk/client-dynamodb": "^3.1170.0",
+    "@aws-sdk/client-kms": "^3.1170.0",
+    "@aws-sdk/client-ssm": "^3.1170.0",
+    "@aws-sdk/lib-dynamodb": "^3.1170.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^26.6.6",
+    "aws-cdk": "^2.1148.1",
+    "aws-cdk-lib": "^2.277.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

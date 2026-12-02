@@ -1,0 +1,52 @@
+[
+  {
+    "id": "deepseek",
+    "label": "DeepSeek（直接）",
+    "baseUrl": "https://api.deepseek.com",
+    "auth": "bearer",
+    "endpoints": { "chat": "/chat/completions", "models": "/models" },
+    "maxTokensParam": "max_tokens",
+    "jsonSchema": false,
+    "openRouterPrefix": "deepseek/",
+    "webSearch": { "tool": { "type": "deepseek_web_search" }, "models": ["deepseek-flash"] },
+    "attachments": { "image": ["image/png", "image/jpeg", "image/webp", "image/gif"], "pdf": false },
+    "pages": {
+      "keys": "https://platform.deepseek.com/api_keys",
+      "credits": "https://platform.deepseek.com/top_up",
+      "limits": "https://platform.deepseek.com/usage"
+    }
+  },
+  {
+    "id": "xai",
+    "label": "xAI Grok（直接）",
+    "baseUrl": "https://api.x.ai/v1",
+    "auth": "bearer",
+    "endpoints": { "chat": "/chat/completions", "models": "/models" },
+    "maxTokensParam": "max_completion_tokens",
+    "jsonSchema": true,
+    "openRouterPrefix": "x-ai/",
+    "attachments": { "image": ["image/png", "image/jpeg"], "pdf": false },
+    "pages": {
+      "keys": "https://console.x.ai/",
+      "credits": "https://console.x.ai/",
+      "limits": "https://console.x.ai/"
+    }
+  },
+  {
+    "id": "meta",
+    "label": "Meta Muse（直接）",
+    "enabled": false,
+    "note": "2026-11 の時点で、Meta の API（Muse Spark）は米国だけの公開の試し。日本から使えると確かめられたら、enabled を true にする（DECISIONS「D-6」）",
+    "baseUrl": "https://api.meta.ai/v1",
+    "auth": "bearer",
+    "endpoints": { "chat": "/chat/completions", "models": "/models" },
+    "maxTokensParam": "max_completion_tokens",
+    "jsonSchema": true,
+    "attachments": { "image": ["image/png", "image/jpeg"], "pdf": false },
+    "pages": {
+      "keys": "https://developers.meta.ai/",
+      "credits": "https://developers.meta.ai/",
+      "limits": "https://developers.meta.ai/"
+    }
+  }
+]

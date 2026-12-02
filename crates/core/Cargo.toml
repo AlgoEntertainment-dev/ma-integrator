@@ -1,0 +1,61 @@
+[package]
+name = "maic-core"
+description = "安全にかかわる共通の部品（デスクトップ版とサーバー版の両方で使う）"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[build-dependencies]
+serde_json = "1"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 通信は rustls で行う（OS の OpenSSL に依存しない）。リダイレクトは追わない設定で使う
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
+tokio-util = "0.7"
+# 設定ファイル（カタログ）の署名の検証
+ed25519-dalek = "2"
+base64 = "0.22"
+# APIキーの保存先：macOS はキーチェーン、Windows は資格情報マネージャー、Linux は Secret Service
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+maic-link = { path = "../link" }
+# チームの記録（足すだけの記録）の、行のつながりを確かめるためのハッシュ
+sha2 = "0.10.9"
+# MCP のログイン（OAuth）で使う、合言葉（PKCE）と state の乱数
+getrandom = "0.3"
+# 0.6.5：落とした tar.gz の中の名前を、ほどきながら読む（ファイルには書き出さない）。Tauri がもう使っている版
+flate2 = "1"
+# 0.6.10（E1）：Gemini の JPEG の画像を、計画の .png に合わせて PNG に直す（png は Tauri がもう使っている版）
+jpeg-decoder = { version = "0.3", default-features = false }
+png = "0.18"
+# 0.6.18：ターミナルを本物の疑似端末にする（Windows は ConPTY、Mac・Linux は疑似端末。wezterm の部品）
+portable-pty = "0.9"
+
+[dev-dependencies]
+# テストで、手元に立てた小さなサーバーに中継を当てる
+tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread", "macros", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  # 子プロセスを、その子の子まで、まとめて止める（ジョブオブジェクト）
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  "Win32_Security",
+  # 0.6.16：チャットで開くファイルの種類に、開くアプリが決まっているか（AssocQueryStringW）
+  "Win32_UI_Shell",
+  # 0.6.18：ターミナルのシェルが Ctrl+C を受け取れるように（無視する印を、子に受け継がせない）
+  "Win32_System_Console",
+  # 0.6.20：前の版のキーを引き継ぐ・消すときに、資格情報マネージャーの名前の一覧を見る（CredEnumerateW。中身は読まない）
+  "Win32_Security_Credentials",
+  # 0.6.41：CLI を入れたあとに、アプリを開き直さずに見つけるため、保存されている PATH（ユーザーと PC）を読む
+  "Win32_System_Registry",
+] }
+
+[target.'cfg(unix)'.dependencies]
+# 子プロセスを、プロセスグループごと止める
+libc = "0.2"

@@ -1,0 +1,3 @@
+# ビルドの出力先は、前と同じ場所のままにする（配布用のスクリプトと CI が、ここを見るため）
+[build]
+target-dir = "src-tauri/target"

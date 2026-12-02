@@ -1,0 +1,163 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  マルチAIチャットの配布元。S3（公開しないバケット）＋ CloudFront（https で配る）＋ GitHub Actions 用のロール（OIDC。アクセスキーは作らない）。
+  置くもの： app/ にアプリ本体の更新ファイルと、更新のお知らせファイル（latest.json）。
+  （0.5.4 から、カタログは配らない。アプリに入れたものだけを使う）
+  使い方は README「配布元（AWS）を作る」。
+
+Parameters:
+  GitHubOwner:
+    Type: String
+    Description: GitHub のユーザー名（または組織名）。リポジトリの URL の、github.com/ の次の部分
+  GitHubRepo:
+    Type: String
+    Description: リポジトリの名前
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: >-
+      GitHub の OIDC プロバイダー（token.actions.githubusercontent.com）を、この AWS アカウントに作るか。
+      すでにある（IAM → ID プロバイダーに載っている）なら false
+
+Conditions:
+  NewOidcProvider: !Equals [!Ref CreateOidcProvider, 'true']
+
+Resources:
+  # 配るファイルの置き場所。直接は公開しない（読めるのは CloudFront だけ）
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      # 上書きしても、前のものを取り出せるようにしておく（古い版は90日で消す）
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-oac'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub '${AWS::StackName}（マルチAIチャットの配布元）'
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        # 日本を含む地域。全世界に速く配りたいときは PriceClass_All
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: bucket
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: bucket
+          ViewerProtocolPolicy: https-only
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          # AWS が用意している「CachingOptimized」。どれだけ控えておくかは、ファイルごとの Cache-Control に従う
+          # （latest.json は no-cache で置くので、毎回 S3 に確かめにいく。インストーラーは長く控える）
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${Bucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # GitHub Actions が、アクセスキーなしで AWS のロールを使うための入口
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: NewOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+        - 1c58a3a8518e8759bf075b76b750d4f2df264fcd
+
+  # GitHub Actions が使うロール。使えるのは、このリポジトリの main ブランチと、v で始まるタグからの実行だけ。
+  # できるのは、バケットの app/ にファイルを置くことだけ（読む・消す・一覧する、はできない）
+  PublishRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: !Sub 'GitHub Actions（${GitHubOwner}/${GitHubRepo}）が、配布元にファイルを置くためのロール'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - NewOidcProvider
+                - !Ref GitHubOidcProvider
+                - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub:
+                  - !Sub 'repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/main'
+                  - !Sub 'repo:${GitHubOwner}/${GitHubRepo}:ref:refs/tags/v*'
+      Policies:
+        - PolicyName: put-distribution-files
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub '${Bucket.Arn}/app/*'
+
+Outputs:
+  DistributionDomain:
+    Description: 配布元のドメイン。npm run dist:configure に渡す
+    Value: !GetAtt Distribution.DomainName
+  BucketName:
+    Description: GitHub の Variables の S3_BUCKET に入れる
+    Value: !Ref Bucket
+  RoleArn:
+    Description: GitHub の Variables の AWS_ROLE_ARN に入れる
+    Value: !GetAtt PublishRole.Arn
+  Region:
+    Description: GitHub の Variables の AWS_REGION に入れる
+    Value: !Ref AWS::Region
+  UpdateEndpoint:
+    Description: アプリ本体の更新のお知らせファイルの URL
+    Value: !Sub 'https://${Distribution.DomainName}/app/latest.json'

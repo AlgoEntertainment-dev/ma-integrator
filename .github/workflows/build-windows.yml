@@ -1,0 +1,64 @@
+# 公開のリポジトリ（AlgoEntertainment-dev/ma-integrator）で、Windows のインストーラーを作る。
+# 署名（SignPath Foundation）の申し込みには、「公開のリポジトリから、CI で作ったもの」が要る。
+#
+# - 非公開のリポジトリでは動かさない（下の if）。実行の時間を使わないため
+# - 秘密情報は、使わない。更新ファイルへの署名もしない（tauri.ci.conf.json で、更新用のファイルを作らない）
+# - 作ったインストーラーは、この実行の置き場所（Artifacts）にだけ置く。リリースには置かない
+# - 配る版に、外から操作できる口（WebView2 のデバッグの口）が無いことを確かめる
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows のインストーラーを作る
+    if: github.repository == 'AlgoEntertainment-dev/ma-integrator'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> src-tauri/target"
+      - run: npm ci
+      - name: 名前の設定が、Tauri の設定にそろっているかを確かめる
+        run: node scripts/app-config.mjs --check
+      - name: インストーラーを作る（署名なし）
+        run: node scripts/with-cargo.mjs tauri build --config src-tauri/tauri.ci.conf.json --bundles nsis
+      - name: 作ったものを確かめる（更新用の署名ファイルが無い・デバッグの口が無い）
+        shell: bash
+        run: |
+          dir=src-tauri/target/release/bundle/nsis
+          ls -l "$dir"
+          if ls "$dir"/*.sig >/dev/null 2>&1; then echo "::error::更新用の署名ファイルができています"; exit 1; fi
+          exe=src-tauri/target/release/multi-ai-chat.exe
+          count=$(grep -a -c "remote-debugging" "$exe" || true)
+          echo "remote-debugging: $count"
+          if [ "$count" != "0" ]; then echo "::error::配る版に、デバッグの口の文字列があります"; exit 1; fi
+          sha256sum "$dir"/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows
+          if-no-files-found: error
+          retention-days: 30
+          path: src-tauri/target/release/bundle/nsis/*.exe

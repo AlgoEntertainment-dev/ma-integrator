@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "workDir": "work",
+  "outDir": "results",
+  "repeats": 3,
+  "limits": { "timeLimitMin": 20, "maxTurns": 40, "maxRejects": 2 },
+  "subagents": "off",
+  "decisions": "stop",
+  "cost": { "perRunUsd": 5, "totalUsd": 100 },
+  "consent": [],
+  "network": false,
+  "agentModels": { "codex": "gpt-6.1-sol" },
+  "prices": {},
+  "arms": [
+    { "id": "A", "label": "Claude Code だけ", "plan": "fixed", "solo": true, "writer": "claude" },
+    {
+      "id": "A2",
+      "label": "Claude Code が書いて、Claude（API）がレビュー",
+      "plan": "fixed",
+      "solo": false,
+      "writer": "claude",
+      "reviewer": { "provider": "anthropic", "model": "claude-sonnet-5-5" }
+    },
+    {
+      "id": "B",
+      "label": "Claude Code が書いて、Codex（OpenAI の API のモデル）がレビュー",
+      "plan": "fixed",
+      "solo": false,
+      "writer": "claude",
+      "reviewer": { "provider": "openai", "model": "gpt-6.1-sol" }
+    },
+    {
+      "id": "C",
+      "label": "マネージャー型（安いモデルが計画、Claude Code が作業、Gemini の API がレビュー）",
+      "plan": "manager",
+      "solo": false,
+      "writer": "claude",
+      "manager": { "provider": "anthropic", "model": "claude-haiku-5-5" },
+      "reviewer": { "provider": "google", "model": "gemini-4-argon" }
+    },
+    {
+      "id": "D",
+      "label": "Codex が書いて、Claude（API）がレビュー",
+      "plan": "fixed",
+      "solo": false,
+      "writer": "codex",
+      "reviewer": { "provider": "anthropic", "model": "claude-sonnet-5-5" }
+    },
+    { "id": "E", "label": "Codex だけ", "plan": "fixed", "solo": true, "writer": "codex" }
+  ],
+  "tasks": [
+    {
+      "id": "example-task",
+      "repo": "repos/example",
+      "baseCommit": "0000000000000000000000000000000000000000",
+      "instruction": "（ここに、指示の文章を書く。どの組み合わせにも、同じ文章が渡ります）",
+      "setup": "npm ci",
+      "publicTest": "npm test",
+      "allowed": ["npm test"],
+      "grading": { "testsDir": "grading/example-task", "command": "npm run test:hidden", "timeoutSec": 600 }
+    },
+    {
+      "id": "example-swebench-pro",
+      "repo": "repos/some-project",
+      "baseCommit": "0000000000000000000000000000000000000000",
+      "instructionFile": "instructions/example-swebench-pro.md",
+      "allowed": [],
+      "swebenchPro": { "instanceId": "instance_（公式の課題の ID）" }
+    }
+  ]
+}

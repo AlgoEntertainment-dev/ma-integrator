@@ -1,0 +1,28 @@
+[package]
+name = "maic-mobile"
+description = "スマホ版：遠隔操作の画面だけ（エンジンも、API キーも、入らない）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "maic_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# つなぎ方（認証と暗号化）。デスクトップ版・サーバー版と、同じ部品
+maic-link = { path = "../../crates/link" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 返事の中のリンクを、スマホのブラウザで開く（https の宛先だけを許す設定にしてある）
+tauri-plugin-opener = "2"
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+# 組み合わせの QR コードを読み取る
+tauri-plugin-barcode-scanner = "2"
+# スマホへの通知（APNs・FCM の宛先を受け取る）。公式の通知のプラグインは、遠隔の通知に対応していないので、有志のものを使う
+tauri-plugin-notifications = { version = "0.4", features = ["push-notifications"] }

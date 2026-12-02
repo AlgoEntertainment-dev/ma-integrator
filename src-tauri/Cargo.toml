@@ -1,0 +1,64 @@
+[package]
+name = "multi-ai-chat"
+version.workspace = true
+license.workspace = true
+description = "複数のAIモデルを1つの画面で使うデスクトップアプリ"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "multi_ai_chat_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# 安全にかかわる共通の部品（中継・キー・エージェント・作業場所）。サーバー版と同じものを使う
+maic-core = { path = "../crates/core" }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-opener = "2"
+# アプリ本体の自動更新（署名を検証してから入れ替える）
+tauri-plugin-updater = "2"
+# 画面を閉じているあいだに新しい版を見つけたときの、OS の通知
+tauri-plugin-notification = "2"
+# ファイルとフォルダを選ぶダイアログ（Rust 側からだけ使う。画面側には、ダイアログの機能を許可していない）
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 通信は rustls で行う（OS の OpenSSL に依存しない）。リダイレクトは追わない設定で使う
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
+tokio-util = "0.7"
+maic-link = { path = "../crates/link" }
+
+[dev-dependencies]
+# テストで、手元に立てた小さなサーバーに中継を当てる
+tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread", "macros", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+# Windows Hello による本人確認
+# WinRT の非同期の型（IAsyncOperation）
+windows-future = "0.3"
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Security_Credentials_UI",
+  "Win32_Foundation",
+  "Win32_System_WinRT",
+  # 0.5.5：実行中は PC を眠らせない（電源の要求）
+  "Win32_System_Power",
+  "Win32_System_Threading",
+  # 0.6.0（B）：内蔵ブラウザの画面の写し（WebView2 の CapturePreview に渡す、メモリの上の入れ物）
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+] }
+# 0.6.0（B）：内蔵ブラウザの画面の写し（Tauri が使っているものと同じ版）
+webview2-com = "0.39"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Touch ID（使えない Mac では、ログインのパスワード）による本人確認
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-local-authentication = "0.3"
+block2 = "0.6"

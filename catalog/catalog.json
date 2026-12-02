@@ -1,0 +1,524 @@
+{
+  "format": 2,
+  "revision": 4,
+  "updatedAt": "2026-11-22",
+  "note": "アプリに同梱するだけの設定（0.5.4 から、外からは取りにいかない。署名もしない）。モデルの一覧と後継は、各社のモデルの一覧から、アプリが名前で決める。ここに置くのは、アプリが動くのに要るものだけ：役割のテンプレート・画像と生成の道具のモデルと値段と利用条件・キャッシュの単価の倍率・出力上限の目安。値段は、各社の公式の料金表から（2026-11-18・19 に確かめた）。Google の1枚あたりの目安は、考える分のトークンの料金を見込んで、料金表の値より少し高くしてある。generators（音楽・3D・動画）と、api が gen の画像は、Rust 側（crates/core/src/gen.rs）の決め打ちの宛先で作る。ここで足せるのは、その宛先のモデルだけ。",
+  "templates": [
+    {
+      "id": "debate-pro-con",
+      "label": "賛成派と反対派",
+      "description": "2つの席が、賛成と反対に分かれて論じる。",
+      "mode": "debate",
+      "seats": [
+        {
+          "name": "賛成派",
+          "role": "あなたは賛成の立場で論じてください。利点と、それが成り立つ根拠を具体的に挙げ、反対派の指摘には正面から答えてください。"
+        },
+        {
+          "name": "反対派",
+          "role": "あなたは反対の立場で論じてください。リスク・費用・見落としを具体的に挙げ、賛成派の根拠の弱いところを突いてください。"
+        }
+      ]
+    },
+    {
+      "id": "debate-three-views",
+      "label": "3つの視点（技術・事業・利用者）",
+      "description": "3つの席が、それぞれ違う立場から意見を出し合う。",
+      "mode": "debate",
+      "seats": [
+        {
+          "name": "技術の視点",
+          "role": "あなたは技術の責任者の立場で考えてください。実現できるか、難しい点はどこか、保守の負担はどうかを具体的に述べてください。"
+        },
+        {
+          "name": "事業の視点",
+          "role": "あなたは事業の責任者の立場で考えてください。費用と見返り、優先順位、時期について具体的に述べてください。"
+        },
+        {
+          "name": "利用者の視点",
+          "role": "あなたは利用者の代弁者の立場で考えてください。実際に使う人が困ること、うれしいことを具体的に述べてください。"
+        }
+      ]
+    },
+    {
+      "id": "pipeline-write-review-fix",
+      "label": "作成→レビュー→修正",
+      "description": "書く席、問題点を指摘する席、直す席の3工程。",
+      "mode": "pipeline",
+      "seats": [
+        {
+          "name": "作成",
+          "role": "依頼された成果物の最初の版を作ってください。あとの工程で直しやすいよう、前提や迷った点があれば最後に短く書き添えてください。"
+        },
+        {
+          "name": "レビュー",
+          "role": "前の工程の成果物を点検してください。誤り・抜け・分かりにくい箇所を、場所と直し方が分かるように箇条書きで指摘してください。成果物そのものは書き直さないでください。"
+        },
+        {
+          "name": "修正",
+          "role": "レビューの指摘を反映して、成果物の最終版を出してください。出力は最終版だけにし、指摘への返事や経過の説明は書かないでください。"
+        }
+      ]
+    },
+    {
+      "id": "pipeline-draft-check-polish",
+      "label": "下書き→事実確認→仕上げ",
+      "description": "下書きを書く席、事実の誤りを探す席、読みやすく整える席の3工程。",
+      "mode": "pipeline",
+      "seats": [
+        {
+          "name": "下書き",
+          "role": "依頼の内容について、まず下書きを書いてください。確かでない事実には「（要確認）」と印を付けてください。"
+        },
+        {
+          "name": "事実確認",
+          "role": "下書きの中の事実・数字・固有名詞を点検してください。誤りや、根拠が怪しい箇所を、理由と一緒に箇条書きで挙げてください。"
+        },
+        {
+          "name": "仕上げ",
+          "role": "事実確認の指摘を反映し、読みやすい文章に整えて、最終版だけを出してください。"
+        }
+      ]
+    },
+    {
+      "id": "manager-research-write",
+      "label": "マネージャー＋調査係＋執筆係",
+      "description": "マネージャーが指示を出し、調査係が材料を集め、執筆係が書く。",
+      "mode": "manager",
+      "seats": [
+        {
+          "name": "マネージャー",
+          "role": "あなたはチームの責任者です。成果物の質に責任を持ち、あいまいな指示を出さないでください。"
+        },
+        {
+          "name": "調査係",
+          "role": "あなたは調査の担当です。指示された点について、分かっていることを整理し、確かでない点はそう明記してください。"
+        },
+        {
+          "name": "執筆係",
+          "role": "あなたは執筆の担当です。渡された材料だけを使って、指示された形の文章を書いてください。材料に無いことを付け足さないでください。"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "providerId": "openai",
+      "id": "gpt-image-1-mini",
+      "label": "GPT Image 1 mini",
+      "api": "openai-images",
+      "sizes": {
+        "square": "1024x1024",
+        "landscape": "1536x1024",
+        "portrait": "1024x1536"
+      },
+      "qualities": {
+        "low": {
+          "value": "low",
+          "price": 0.006
+        },
+        "medium": {
+          "value": "medium",
+          "price": 0.015
+        },
+        "high": {
+          "value": "high",
+          "price": 0.052
+        }
+      },
+      "edit": true,
+      "rates": {
+        "textIn": 2,
+        "imageIn": 2.5,
+        "imageOut": 8
+      }
+    },
+    {
+      "providerId": "google",
+      "id": "gemini-3.1-flash-lite-image",
+      "label": "Gemini 3.1 Flash Lite Image",
+      "api": "google-interactions",
+      "sizes": {
+        "square": "1:1",
+        "landscape": "16:9",
+        "portrait": "9:16"
+      },
+      "qualities": {
+        "low": {
+          "value": "1K",
+          "price": 0.0336
+        }
+      },
+      "edit": true,
+      "rates": {
+        "textIn": 0.25,
+        "imageIn": 0.25,
+        "imageOut": 30,
+        "textOut": 1.5
+      }
+    },
+    {
+      "providerId": "openai",
+      "id": "gpt-image-2",
+      "label": "GPT Image 2",
+      "api": "openai-images",
+      "sizes": {
+        "square": "1024x1024",
+        "landscape": "1536x1024",
+        "portrait": "1024x1536"
+      },
+      "qualities": {
+        "low": {
+          "value": "low",
+          "price": 0.006
+        },
+        "medium": {
+          "value": "medium",
+          "price": 0.053
+        },
+        "high": {
+          "value": "high",
+          "price": 0.211
+        }
+      },
+      "edit": true,
+      "rates": {
+        "textIn": 5,
+        "imageIn": 8,
+        "imageOut": 30
+      }
+    },
+    {
+      "providerId": "google",
+      "id": "gemini-nano-banana-2.1",
+      "label": "Nano Banana 2.1",
+      "api": "google-interactions",
+      "sizes": {
+        "square": "1:1",
+        "landscape": "16:9",
+        "portrait": "9:16"
+      },
+      "qualities": {
+        "low": {
+          "value": "1K",
+          "price": 0.0336
+        },
+        "medium": {
+          "value": "2K",
+          "price": 0.0504
+        }
+      },
+      "edit": true,
+      "rates": {
+        "textIn": 1.5,
+        "imageIn": 1.5,
+        "imageOut": 30,
+        "textOut": 7.5
+      }
+    },
+    {
+      "providerId": "google",
+      "id": "gemini-3-pro-image",
+      "label": "Gemini 3 Pro Image",
+      "api": "google-interactions",
+      "sizes": {
+        "square": "1:1",
+        "landscape": "16:9",
+        "portrait": "9:16"
+      },
+      "qualities": {
+        "low": {
+          "value": "1K",
+          "price": 0.16
+        },
+        "medium": {
+          "value": "2K",
+          "price": 0.16
+        }
+      },
+      "edit": true,
+      "rates": {
+        "textIn": 2,
+        "imageIn": 2,
+        "imageOut": 120,
+        "textOut": 12
+      }
+    },
+    {
+      "providerId": "recraft",
+      "id": "recraftv3_vector",
+      "label": "Recraft V3 Vector（SVG）",
+      "api": "gen",
+      "service": "recraft",
+      "sizes": {
+        "square": "1024x1024",
+        "landscape": "1536x1024",
+        "portrait": "1024x1536"
+      },
+      "qualities": {
+        "low": {
+          "value": "vector",
+          "price": 0.08
+        }
+      },
+      "license": "有料のプランで作ったものは、利用者のもの（商用に使えます）。無料のプランで作ったものは、Recraft のものとして公開されることがあります。作ったものを、Recraft の学習には使わない、と書かれています。"
+    },
+    {
+      "providerId": "bfl",
+      "id": "flux-2-pro",
+      "label": "FLUX.2 [pro]",
+      "api": "gen",
+      "service": "bfl",
+      "sizes": {
+        "square": "1024x1024",
+        "landscape": "1536x1024",
+        "portrait": "1024x1536"
+      },
+      "qualities": {
+        "low": {
+          "value": "1MP",
+          "price": 0.045
+        }
+      },
+      "license": "API で作った画像は、利用者のもの（商用に使えます）。料金は、画像の大きさ（100万画素あたり 0.03 ドル）で決まります。目安は、横長・縦長の大きさで見ています。"
+    },
+    {
+      "providerId": "xai",
+      "id": "grok-imagine-image-2.0",
+      "label": "Grok Imagine Image 2.0",
+      "api": "gen",
+      "service": "xai-image",
+      "sizes": {
+        "square": "1:1",
+        "landscape": "16:9",
+        "portrait": "9:16"
+      },
+      "qualities": {
+        "low": {
+          "value": "standard",
+          "price": 0.04
+        }
+      },
+      "license": "利用は、xAI の利用規約に従います。商用の可否と、電子透かしの有無は、xAI の規約で確かめてください。"
+    }
+  ],
+  "generators": [
+    {
+      "kind": "music",
+      "providerId": "google",
+      "service": "google-lyria",
+      "id": "lyria-3-clip-preview",
+      "label": "Lyria 3 Clip（30秒）",
+      "price": 0.04,
+      "per": "call",
+      "fixedSeconds": 30,
+      "license": "Google の有料の利用枠でだけ使えます（無料枠では使えません）。作った曲には、AI が作ったことを示す電子透かし（SynthID）が入ります。利用は、Google の生成 AI の利用規約に従います。"
+    },
+    {
+      "kind": "music",
+      "providerId": "google",
+      "service": "google-lyria",
+      "id": "lyria-3.5",
+      "label": "Lyria 3.5（約2分）",
+      "price": 0.08,
+      "per": "call",
+      "fixedSeconds": 120,
+      "license": "Google の有料の利用枠でだけ使えます（無料枠では使えません）。作った曲には、AI が作ったことを示す電子透かし（SynthID）が入ります。利用は、Google の生成 AI の利用規約に従います。"
+    },
+    {
+      "kind": "music",
+      "providerId": "elevenlabs",
+      "service": "elevenlabs-music",
+      "id": "music_v1",
+      "label": "ElevenLabs Music",
+      "price": 0.0025,
+      "per": "second",
+      "seconds": {
+        "min": 10,
+        "max": 180,
+        "default": 30
+      },
+      "license": "商用に使えるのは、有料のプラン（Starter 以上）で作った曲です。無料のプランでは、API を使えません（従量課金を有効にすると使えます）。料金は、1分あたり 0.15 ドルです。"
+    },
+    {
+      "kind": "3d",
+      "providerId": "tripo",
+      "service": "tripo",
+      "id": "v3.1-20260211",
+      "label": "Tripo 3.1（色つき）",
+      "price": 0.2,
+      "per": "call",
+      "license": "有料のプランで作ったものは、利用者のもの（商用に使えます）。1回 20 クレジット（約 0.20 ドル）。画像から・後処理は、選んだ分が足されます（作る前に、クレジットとドルで見せます）。",
+      "tripo": {
+        "creditUsd": 0.01,
+        "text": [
+          10,
+          20
+        ],
+        "image": [
+          20,
+          30
+        ],
+        "multiview": [
+          20,
+          30
+        ],
+        "detailed": 10,
+        "segment": 40,
+        "retopology": 30,
+        "rigCheck": 0,
+        "rig": 25,
+        "retarget": 10,
+        "smartUv": 20
+      }
+    },
+    {
+      "kind": "3d",
+      "providerId": "tripo",
+      "service": "tripo",
+      "id": "P2-20260801",
+      "label": "Tripo P2（ゲーム向けの形・四角い面も）",
+      "price": 1.1,
+      "per": "call",
+      "license": "有料のプランで作ったものは、利用者のもの（商用に使えます）。P1 の次の版：面の数 48〜50,000（四角い面は 48〜25,000。四角い面は FBX で届きます）。値段は、公式の P2 のページ（developers.tripo3d.com/en/models/p2）と変更の記録（2026-08）で 2026-11-19 に確かめた：文から・画像1枚から・複数の向きから、どれも 100（色なし）・110（標準の色）・120（細かい色）クレジット。四角い面は +5、Smart UV は 20 クレジット（料金の表）。",
+      "tripo": {
+        "creditUsd": 0.01,
+        "text": [
+          100,
+          110
+        ],
+        "image": [
+          100,
+          110
+        ],
+        "multiview": [
+          100,
+          110
+        ],
+        "detailed": 10,
+        "segment": 40,
+        "retopology": 30,
+        "rigCheck": 0,
+        "rig": 25,
+        "retarget": 10,
+        "faceLimit": {
+          "min": 48,
+          "max": 50000
+        },
+        "quad": 5,
+        "quadFaceLimit": {
+          "min": 48,
+          "max": 25000
+        },
+        "smartUv": 20
+      }
+    },
+    {
+      "kind": "3d",
+      "providerId": "tripo",
+      "service": "tripo",
+      "id": "P1-20260311",
+      "label": "Tripo P1（ローポリ）",
+      "price": 0.4,
+      "per": "call",
+      "license": "有料のプランで作ったものは、利用者のもの（商用に使えます）。ゲーム向けの、面の少ない形（50〜20,000 面）。値段は、公式の料金の表（developers.tripo3d.com/en/pricing の「P Series」、2026-11-19 に確かめた）：文から 30（色なし）・40（標準の色）・50（細かい色）クレジット、画像1枚から・複数の向きから 40・50・60 クレジット。",
+      "tripo": {
+        "creditUsd": 0.01,
+        "text": [
+          30,
+          40
+        ],
+        "image": [
+          40,
+          50
+        ],
+        "multiview": [
+          40,
+          50
+        ],
+        "detailed": 10,
+        "segment": 40,
+        "retopology": 30,
+        "rigCheck": 0,
+        "rig": 25,
+        "retarget": 10,
+        "faceLimit": {
+          "min": 50,
+          "max": 20000
+        },
+        "smartUv": 20
+      }
+    },
+    {
+      "kind": "3d",
+      "providerId": "meshy",
+      "service": "meshy",
+      "id": "latest",
+      "label": "Meshy（形＋色付け）",
+      "price": 0.6,
+      "per": "call",
+      "license": "API は、有料のプラン（Pro 以上）でだけ使えます。形 20 ＋色付け 10 クレジット（目安 0.60 ドル）。有料のプランで作ったものは利用者のもの。無料のプランで作ったものは CC BY 4.0（作者の表示が要る）です。"
+    },
+    {
+      "kind": "video",
+      "providerId": "xai",
+      "service": "xai-video",
+      "id": "grok-imagine-video-1.5",
+      "label": "Grok Imagine Video 1.5",
+      "price": 0.08,
+      "per": "second",
+      "seconds": {
+        "min": 1,
+        "max": 15,
+        "default": 6
+      },
+      "license": "利用は、xAI の利用規約に従います。料金は、1秒あたり 0.08 ドルです。商用の可否と、電子透かしの有無は、xAI の規約で確かめてください。"
+    }
+  ],
+  "cacheRates": {
+    "anthropic": {
+      "read": 0.1,
+      "write": 1.25
+    },
+    "openai": {
+      "read": 0.1
+    },
+    "google": {
+      "read": 0.1
+    }
+  },
+  "outputLimits": {
+    "default": 8192,
+    "reasoning": 16000,
+    "models": [
+      {
+        "match": "claude",
+        "tokens": 16000
+      },
+      {
+        "match": "gpt-5",
+        "tokens": 16000
+      },
+      {
+        "match": "gpt-6",
+        "tokens": 16000
+      },
+      {
+        "match": "gemini-2.5",
+        "tokens": 16000
+      },
+      {
+        "match": "gemini-3",
+        "tokens": 16000
+      },
+      {
+        "match": "deepseek-v4",
+        "tokens": 16000
+      },
+      {
+        "match": "grok-4",
+        "tokens": 16000
+      }
+    ]
+  }
+}

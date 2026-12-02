@@ -1,0 +1,99 @@
+# main へのプルリクエストと、main への変更で、テスト・型チェック・ビルドを実行する（中身は tests.yml）。
+#
+# 実行時間を使いすぎないための決まり：
+#   - 文書だけの変更（docs/ と .md）と、見張りが自動で入れるコミット（見張りの記録）では、動かさない
+#     （カタログ（catalog/）は、0.5.4 から人が変えてアプリに入れるものになったので、変わったらテストを動かす）
+#   - Rust 側のテストは、Rust 側か、接続先の定義が変わったときだけ動かす
+#   - 3つの OS（Linux・macOS・Windows）で動かすのは、main へのプルリクエストと、手で動かしたとき（と、リリースの前。release.yml）。
+#     ふだんの push と、Dependabot のプルリクエストは、Linux だけ（macOS は10倍、Windows は2倍に数えられるため）
+#   - 同じプルリクエスト・同じブランチで、新しい実行が始まったら、前の実行は取り消す
+#
+# Dependabot のプルリクエスト：使っている部品の版が変わると、OSS の一覧が古くなって、確認で落ちる。
+# そこで、同じ実行の中で、一覧を作り直して → 作り直したもので確かめて → 通ったら、同じプルリクエストに足す。
+# （GITHUB_TOKEN で足したコミットでは、CI は動き直さない。だから、足したコミットには、「この中身で確かめた」という印を付ける）
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'automation/state/**'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'automation/state/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+    with:
+      all_os: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]') }}
+      rust_always: ${{ github.event_name == 'workflow_dispatch' }}
+      regenerate_lists: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
+
+  # Dependabot のプルリクエストに、作り直した OSS の一覧を足す。テストが通ったときだけ。
+  # ここでは、取ってきたコードも、部品のスクリプトも、動かさない（書き込める権限を持つのは、このジョブだけ）
+  oss-lists:
+    name: 作り直した OSS の一覧を、プルリクエストに足す
+    needs: tests
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # プルリクエストのブランチに、作り直した一覧をコミットする
+      statuses: write # 足したコミットに、「この中身で確かめた」という印を付ける
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: oss-lists
+          path: ${{ runner.temp }}/oss-lists
+      - name: 一覧を足して、印を付ける
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LISTS: ${{ runner.temp }}/oss-lists
+          TESTED_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # テストのあいだに、ブランチが進んでいたら（Dependabot が作り直した）、足さない。新しいほうで、また動く
+          if [ "$(git rev-parse HEAD)" != "$TESTED_SHA" ]; then
+            echo "::notice::確かめたコミットのあとに、ブランチが変わっていました。今回は、足しません。"
+            exit 0
+          fi
+          # 受け取るのは、決まった3つのファイルだけ
+          for file in src/licenses.json THIRD-PARTY-LICENSES.md THIRD-PARTY-NOTICES.txt; do
+            cp "$LISTS/$file" "$file"
+          done
+          git add src/licenses.json THIRD-PARTY-LICENSES.md THIRD-PARTY-NOTICES.txt
+          if git diff --cached --quiet; then
+            echo "OSS の一覧は、変わっていません。足すものは、ありません。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 「[dependabot skip]」を入れておくと、Dependabot は、このコミットがあっても、プルリクエストを作り直せる
+          git commit -q -m "OSS の一覧と、ライセンスの全文を、作り直す（自動）" -m "[dependabot skip]"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+          # GITHUB_TOKEN で足したコミットでは、CI は動き直さない。この実行が、同じ中身（もとのコミット＋作り直した一覧）で
+          # 確かめ終わっているので、そのことを、足したコミットに、印として付ける
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" \
+            -f state=success \
+            -f context="ci / 作り直した OSS の一覧で確かめた" \
+            -f description="もとのコミットに、作り直した一覧を足した中身で、テストが通っています" \
+            -f target_url="$RUN_URL" > /dev/null

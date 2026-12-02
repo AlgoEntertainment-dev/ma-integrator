@@ -1,0 +1,2 @@
+# アプリに入れるカタログは、どの OS でも同じ中身（改行も LF のまま）にする。
+catalog/catalog.json -text

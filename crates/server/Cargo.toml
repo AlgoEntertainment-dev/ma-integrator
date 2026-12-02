@@ -1,0 +1,32 @@
+[package]
+name = "maic-server"
+description = "サーバー版：画面なしで動くエンジン（自分のサーバーやクラウドで動かす）"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "maic-server"
+path = "src/main.rs"
+
+[dependencies]
+# 安全にかかわる共通の部品（中継・キー・エージェント・作業場所・つなぎ方）。デスクトップ版と同じもの
+maic-core = { path = "../core" }
+# エンジン（TypeScript をまとめたもの）を動かす、小さな JS エンジン（QuickJS）。
+# この中の JS は、ファイルにも通信にも触れられない。外に出られるのは、Rust が渡した関数を通るときだけ
+rquickjs = "0.14"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "signal"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 設定ファイル
+toml = "0.8"
+# 暗号用の乱数（会話の ID など）
+getrandom = "0.3"
+maic-link = { path = "../link" }
+base64 = "0.22"
+
+[dev-dependencies]
+# テストで、にせの鍵で署名したライセンスの札を作る
+ed25519-dalek = "2"
+base64 = "0.22"

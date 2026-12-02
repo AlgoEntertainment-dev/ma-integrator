@@ -1,0 +1,3 @@
+/gen
+# 0.6.20：npm run mobile -- icon が作る、デスクトップ用の大きさのアイコン（スマホ版は ../../src-tauri/icons を使う）
+/icons

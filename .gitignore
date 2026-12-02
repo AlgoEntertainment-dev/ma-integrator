@@ -1,0 +1,30 @@
+node_modules
+dist
+*.local
+.claude/settings.local.json
+
+# CI が、配布元に置く前にそろえるファイル
+dist-release
+# 修正のプルリクエストを自動で作るときの作業用
+.auto-fix
+
+# サーバー版のエンジンを1つにまとめたファイル（npm run build:engine が作る）
+dist-engine
+
+# 秘密の値を入れがちなファイル（リポジトリには入れない）
+.env
+.env.*
+*.pem
+*.p12
+*.p8
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# スマホ版の画面をまとめたもの（npm run build:mobile が作る）
+dist-mobile
+
+# 比較検証（ベンチマーク）：自分用の設定・課題・作業フォルダ・結果は、リポジトリに入れない（入れるのは、見本の設定だけ）
+bench/*
+!bench/config.example.json

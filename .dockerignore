@@ -1,0 +1,14 @@
+# サーバー版のイメージを作るときに、送らないもの
+node_modules
+dist
+dist-engine
+dist-release
+src-tauri
+mobile
+cloud
+.git
+.github
+docs
+automation
+scripts
+*.md
