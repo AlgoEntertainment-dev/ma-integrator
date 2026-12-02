@@ -170,6 +170,8 @@ export interface CliStatus {
   kind: AgentKind
   loggedIn: boolean | null
   method: 'subscription' | 'key' | null
+  /** 0.6.56：ログインのほかに要るもの（payment＝支払い方法の登録。Muse Code） */
+  need?: 'payment'
 }
 
 /** CLI を動かす口（デスクトップ版の Rust 側） */

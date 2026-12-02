@@ -70,6 +70,7 @@ export function devAgents(options: DevAgentsOptions = {}): DevAgents {
         testPassed: true,
       })),
   })
+  const signedIn = new Set<AgentKind>()
   let nodePath: string | null = null
   let googleAppKey = false
   let agyApiKey = false
@@ -194,6 +195,14 @@ export function devAgents(options: DevAgentsOptions = {}): DevAgents {
         registered = registered.filter((a) => a.kind !== kind)
         changed()
         return registered
+      },
+      // 0.6.56：開発用の見本：ログインの手引きを試す。「ログインする」で開いたことにして、3秒たつとログインしたことにする
+      cliStatus: async (kind) =>
+        registered
+          .filter((a) => !kind || a.kind === kind)
+          .map((a) => ({ kind: a.kind, loggedIn: a.kind === 'antigravity' || a.kind === 'copilot' ? null : signedIn.has(a.kind), method: signedIn.has(a.kind) ? ('subscription' as const) : null })),
+      async cliLogin(kind) {
+        setTimeout(() => signedIn.add(kind), 3000)
       },
       commands: async (convId) => commandsOf(convId),
       // 開発用の見本：使える Linux が1つ、足りないものがある Linux が1つ

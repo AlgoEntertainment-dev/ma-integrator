@@ -1360,7 +1360,7 @@ export const en: Messages = {
       cursor: 'Runs within your Cursor plan (cost shows as "plan quota"). There is no OS sandbox, so per-workspace consent is required. The app\'s guard checks every command and file access.',
       deepseek: 'Runs only with a DeepSeek API key. Cost is tokens × DeepSeek prices (including the off-peak discount). Data is sent to DeepSeek servers in China. There is no OS sandbox, so per-workspace consent is required.',
       grok: 'Runs with a grok.com sign-in or an xAI API key. When signed in, the sign-in is used before the key. With an API key, it is billed per token. Whether signed-in runs use your plan (SuperGrok etc.) is not stated officially by xAI, so it is still unknown (see the guide). There is no OS sandbox, so per-workspace consent is required.',
-      muse: "Runs with your Meta account (start muse and sign in). Always runs on the Standard tier ($1.25 input / $4.25 output per million tokens). The cheaper Contributor tier (your data helps improve Meta's models) is never used. Cost is an estimate: tokens × Standard prices. This app cannot check the sign-in state. The app cannot verify Muse Code's sandbox, so per-workspace consent is required. It may not be available in your region.",
+      muse: "Runs with your Meta account (sign in with muse login; a payment method is required). Always runs on the Standard tier ($1.25 input / $4.25 output per million tokens). The cheaper Contributor tier (your data helps improve Meta's models) is never used. Cost is an estimate: tokens × Standard prices. The app cannot verify Muse Code's sandbox, so per-workspace consent is required. It may not be available in your region.",
       copilot: 'Used only as a plan-based seat (read-only), never as a coding agent (worker). Runs with your GitHub Copilot plan.',
       kiro: 'Used only as a plan-based seat (read-only), never as a coding agent (worker). To use it as a seat, read the note on its row under "CLI" and turn it on.',
     } as Partial<Record<string, string>>,
@@ -1416,6 +1416,8 @@ export const en: Messages = {
       loginAtCall: 'Available (the sign-in is checked when it is called; to sign in, type "agy" in a terminal)',
       loggedIn: 'Signed in (plan)',
       loggedInKey: 'Signed in (API key — charges apply)',
+      // 0.6.56: signed in, but whether it is flat-rate is unknown (Grok Build, Muse Code, OpenCode and so on)
+      loggedInUnknown: 'Signed in (whether it is flat-rate or charged is unknown)',
       install: 'Open the official install guide',
       login: 'Sign in',
       recheck: 'Check again',
@@ -1458,7 +1460,43 @@ export const en: Messages = {
       muse: {
         about: 'The CLI (muse) of Meta Muse Code. The Muse Code terms apply',
         note: 'Always runs on the Standard tier (the Contributor tier, where your data helps improve Meta’s models, is never used). If an API key is saved in muse, it runs with that key and you are charged. It may not be available in your region',
-        loginAtCall: 'Available (the sign-in is checked when it is called; press "Sign in" or start "muse" in a terminal)',
+        loginAtCall: 'Available (the sign-in is checked when it is called; press "Sign in" or type "muse login" in a terminal)',
+      },
+      // 0.6.56: after "Use", guide the user step by step until they are signed in
+      guide: {
+        title: (name: string) => `Setting up ${name}`,
+        registered: 'Registered.',
+        payment:
+          'The Muse Code CLI needs a Meta account with a payment method. If you have not added one, add it on the Meta page first (you sign up and pay yourself; this app never does).',
+        paymentOpen: 'Open the Meta page',
+        paymentDone: 'Already added (go on to sign in)',
+        login: 'Sign in in a terminal.',
+        loginOpened: 'A terminal has opened. Sign in there as it tells you (this app never reads the sign-in).',
+        open: 'Open a terminal',
+        reopen: 'Open the terminal again',
+        how: {
+          claude: 'Sign in with your Claude account (a Pro or Max plan, for example). Signing in with an API key (Console) is charged.',
+          codex: 'Choose "Sign in with ChatGPT" and sign in with your ChatGPT account (plan). Signing in with an API key is charged.',
+          opencode: 'Choose a company and sign in. Signing in with an API key is charged.',
+          cursor: 'Sign in with your Cursor account.',
+          antigravity: 'agy starts. Sign in with your Google account (Google AI Pro, Ultra and so on) as it tells you, then close agy.',
+          copilot: 'Sign in with your GitHub account (enter the code it shows in the browser).',
+          grok: 'Sign in with your grok.com account.',
+          muse: 'Sign in with your Meta account in the browser and approve (this is separate from the Muse website sign-in).',
+        } as Partial<Record<string, string>>,
+        check: 'When you have signed in, come back to this app. It checks automatically.',
+        checkManual: 'This CLI cannot be checked in advance. When you have signed in, press "Done".',
+        checkNow: 'Check now',
+        finished: 'Done',
+        notYet: 'Not signed in yet. Go on signing in in the terminal.',
+        needPayment: 'Your Meta account needs a payment method ("Open the Meta page" above).',
+        ready: (name: string) => `Signed in. ${name} is ready to use.`,
+        readyAtCall: (name: string) => `${name} is set up. If it is not signed in, you are told when it is called.`,
+        keyWarning:
+          '⚠ Signed in with an API key. Using it like this is charged (not your plan). To use your plan, sign in again with your plan account in a terminal.',
+        billingUnknown: 'It is not known yet whether this CLI runs on a flat-rate plan. This app never picks this CLI automatically.',
+        close: 'Close',
+        later: 'Later',
       },
       // 0.6.33: Kiro CLI (AWS). Only when turned on (with a warning)
       kiro: {

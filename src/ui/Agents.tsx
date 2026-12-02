@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SIDE_SLOT_ID, useSplitView } from '../app/layout'
 import { TerminalButton } from './Terminal'
-import { AGENT_APP_KEY_KINDS, isSeatOnlyAgentKind, AGENT_INSTALL_COMMAND, AGENT_KINDS, AGENT_LABEL, AGENT_LIMITS, CLI_LIMITS, CLI_SEAT_KINDS, GOOGLE_OPT_IN_CLI_SEAT_KINDS, LOGIN_AT_CALL_CLI_SEAT_KINDS, OPT_IN_CLI_SEAT_KINDS, type CliSeatKind, type CliStatus, AGENT_NEEDS_KEY_AUTH, AGENT_REPORTS_COST, agentKindOf, commentStatus, INTEGRATION_KEY, hasPendingRecovery, isAgentSeat, isRunOpen, type AgentKind, type PlanTask, type Seat, type TaskState, type TaskAgentInfo } from '../engine'
+import { AGENT_APP_KEY_KINDS, cliBilling, isSeatOnlyAgentKind, AGENT_INSTALL_COMMAND, AGENT_KINDS, AGENT_LABEL, AGENT_LIMITS, CLI_LIMITS, CLI_SEAT_KINDS, GOOGLE_OPT_IN_CLI_SEAT_KINDS, LOGIN_AT_CALL_CLI_SEAT_KINDS, OPT_IN_CLI_SEAT_KINDS, type CliSeatKind, type CliStatus, AGENT_NEEDS_KEY_AUTH, AGENT_REPORTS_COST, agentKindOf, commentStatus, INTEGRATION_KEY, hasPendingRecovery, isAgentSeat, isRunOpen, type AgentKind, type PlanTask, type Seat, type TaskState, type TaskAgentInfo } from '../engine'
 import { PlaySettings } from './Play'
 import { MakePrButton, PrPanel } from './PullRequest'
 import { t } from '../i18n'
@@ -20,6 +20,7 @@ import {
   cliLogin,
   cliStatus,
   openExternal,
+  openLink,
   canEditAgents,
   canManageAgents,
   cancelPlan,
@@ -84,7 +85,11 @@ export interface AgentDiscovery {
   available: boolean
   editable: boolean
   discover(): Promise<void>
-  act(work: () => Promise<AgentInfo[]>): Promise<void>
+  /** 0.6.56：うまくいったら true（登録のあとに、ログインの手引きを出すため） */
+  act(work: () => Promise<AgentInfo[]>): Promise<boolean>
+  /** 0.6.56：ログインの手引きを出している CLI（「使う」か「ログインする」を押したもの） */
+  guide: AgentKind | null
+  startGuide(kind: AgentKind | null): void
 }
 
 /** 設定の数の欄（エージェントと、契約で動く席の上限）。0.6.14：時間と回数は「無制限」も選べる */
@@ -119,7 +124,15 @@ export function CliSeatSection({ discovery }: { discovery: AgentDiscovery }) {
   if (!discovery.available) return null
   return (
     <section className="cli-seat-section">
-      <CliSeatSettings registered={discovery.registered} found={discovery.found} editable={discovery.editable} onRegister={(a) => void discovery.act(() => registerAgent(a.kind, a.program))} rediscover={discovery.discover} />
+      <CliSeatSettings
+        registered={discovery.registered}
+        found={discovery.found}
+        editable={discovery.editable}
+        onRegister={(a) => void discovery.act(() => registerAgent(a.kind, a.program)).then((ok) => ok && discovery.startGuide(a.kind))}
+        rediscover={discovery.discover}
+        guide={discovery.guide}
+        onGuide={discovery.startGuide}
+      />
       <NumberSetting name="cliMaxCalls" range={CLI_LIMITS.calls} label={t.agents.cli.maxCalls} />
       <NumberSetting name="cliMaxMinutes" range={CLI_LIMITS.minutes} label={t.agents.cli.maxMinutes} />
       <p className="small muted">{t.agents.cli.limitsHint}</p>
@@ -155,20 +168,25 @@ export function useAgentDiscovery(): AgentDiscovery {
     if (available) void discover()
   }, [available])
 
-  const act = async (work: () => Promise<AgentInfo[]>): Promise<void> => {
+  const act = async (work: () => Promise<AgentInfo[]>): Promise<boolean> => {
     setError('')
     try {
       setRegistered(await work())
+      return true
     } catch (err) {
       setError(fmtError(String(err)))
+      return false
     }
   }
-  return { found, registered, busy, error, available, editable, discover, act }
+  const [guide, setGuide] = useState<AgentKind | null>(null)
+  // 手引きを出すのは、ログインのある CLI だけ（API キーでだけ動く Gemini CLI・DeepSeek Harness、設定でオンにする Kiro CLI は出さない）
+  const startGuide = (kind: AgentKind | null): void => setGuide(kind !== null && isGuideKind(kind) ? kind : null)
+  return { found, registered, busy, error, available, editable, discover, act, guide, startGuide }
 }
 
 /** 設定画面の「コーディングエージェント」。この PC から探し、見つけた場所と版を見せて、ユーザーが「使う」を選ぶ */
 export function AgentSettings({ discovery }: { discovery: AgentDiscovery }) {
-  const { found, registered, busy, error, available, editable, discover, act } = discovery
+  const { found, registered, busy, error, available, editable, discover, act, guide, startGuide } = discovery
   // 0.6.49：同じ種類がもう登録してあれば、別の場所で見つかったものは出さない（前は、場所が違うと、もう1つ「使う」が出ていた。
   // 例：GitHub Copilot CLI の本体と、VS Code が置く copilot-shim）。まだ登録していない種類も、1つだけ出す（「shim」の名前の入口は後回し）
   const isRegistered = (a: AgentInfo): boolean => registered.some((r) => r.kind === a.kind)
@@ -189,13 +207,16 @@ export function AgentSettings({ discovery }: { discovery: AgentDiscovery }) {
           <div className="small muted">{t.agents.registered}</div>
           {registered.length === 0 && <div className="small muted pad-s">{t.agents.noneRegistered}</div>}
           {registered.map((a) => (
-            <AgentRow key={`r-${a.kind}`} agent={a}>
-              {editable && (
-                <button type="button" onClick={() => void act(() => unregisterAgent(a.kind))}>
-                  {t.agents.remove}
-                </button>
-              )}
-            </AgentRow>
+            <Fragment key={`r-${a.kind}`}>
+              <AgentRow agent={a}>
+                {editable && (
+                  <button type="button" onClick={() => void act(() => unregisterAgent(a.kind))}>
+                    {t.agents.remove}
+                  </button>
+                )}
+              </AgentRow>
+              {editable && guide === a.kind && <LoginGuide kind={a.kind} onClose={() => startGuide(null)} />}
+            </Fragment>
           ))}
           {!editable && <p className="small muted">{t.connections.remote.agents}</p>}
           {editable && (
@@ -216,7 +237,8 @@ export function AgentSettings({ discovery }: { discovery: AgentDiscovery }) {
                 onClick={() => {
                   // Gemini CLI・DeepSeek Harness は、API キーでだけ動くので、登録の前に確かめる（0.6.30：Antigravity CLI は、契約のログインで動く）
                   if (AGENT_NEEDS_KEY_AUTH[a.kind] && !window.confirm(t.agents.keyAuthConfirm(AGENT_LABEL[a.kind], a.kind))) return
-                  void act(() => registerAgent(a.kind, a.program))
+                  // 0.6.56：登録したら、そのままログインまで案内する
+                  void act(() => registerAgent(a.kind, a.program)).then((ok) => ok && startGuide(a.kind))
                 }}
               >
                 {t.agents.use}
@@ -252,7 +274,23 @@ export function AgentSettings({ discovery }: { discovery: AgentDiscovery }) {
 const INSTALL_WAIT_MS = 10 * 60 * 1000
 const INSTALL_POLL_MS = 20 * 1000
 
-function CliSeatSettings({ registered, found, editable, onRegister, rediscover }: { registered: AgentInfo[]; found: AgentInfo[] | null; editable: boolean; onRegister: (agent: AgentInfo) => void; rediscover: () => Promise<void> }) {
+function CliSeatSettings({
+  registered,
+  found,
+  editable,
+  onRegister,
+  rediscover,
+  guide,
+  onGuide,
+}: {
+  registered: AgentInfo[]
+  found: AgentInfo[] | null
+  editable: boolean
+  onRegister: (agent: AgentInfo) => void
+  rediscover: () => Promise<void>
+  guide: AgentKind | null
+  onGuide: (kind: AgentKind | null) => void
+}) {
   const [statuses, setStatuses] = useState<CliStatus[] | null>(null)
   // 0.6.41：入っていない CLI の、公式の入れ方（Rust の決まった表。画面からは、種類しか渡せない）
   const [installLines, setInstallLines] = useState<Record<string, string>>({})
@@ -336,13 +374,15 @@ function CliSeatSettings({ registered, found, editable, onRegister, rediscover }
         if (searching) state = t.agents.cli.checking
         else if (!isFound) state = t.agents.cli.notInstalled
         else if (!isRegistered) state = isSeatOnlyAgentKind(kind) ? t.agents.cli.notRegisteredSeatOnly : t.agents.cli.notRegistered
-        else if (loginAtCall) state = status?.loggedIn === false ? t.agents.cli.notLoggedIn : info ? info.loginAtCall : t.agents.cli.loginAtCall
+        else if (loginAtCall && (status?.loggedIn ?? null) === null) state = info ? info.loginAtCall : t.agents.cli.loginAtCall
         else if (!status) state = checking ? t.agents.cli.checking : t.agents.cli.unknown
-        else if (status.loggedIn === true) state = status.method === 'key' ? t.agents.cli.loggedInKey : t.agents.cli.loggedIn
+        // 0.6.56：「（契約）」と出すのは、定額と分かるときだけ（Grok Build・Muse Code などは、分からないと出す）
+        else if (status.loggedIn === true) state = loggedInText(kind, status)
         else if (status.loggedIn === false) state = t.agents.cli.notLoggedIn
         else state = t.agents.cli.unknown
         return (
-          <div key={kind} className="key-row cli-seat-row">
+          <Fragment key={kind}>
+          <div className="key-row cli-seat-row">
             <span>
               <strong>{AGENT_LABEL[kind]}</strong> <span className="small">{state}</span>
               {kind === 'antigravity' && <span className="small muted block">{t.agents.cli.google.antigravity.about}</span>}
@@ -358,20 +398,29 @@ function CliSeatSettings({ registered, found, editable, onRegister, rediscover }
               </button>
             )}
             {editable && !isRegistered && <RegisterFoundButton kind={kind} found={found} onRegister={onRegister} />}
-            {/* 0.6.33：GitHub Copilot CLI・Grok Build・Muse Code には、公式のログインのコマンドがある（Antigravity CLI は、ターミナルで agy） */}
-            {isRegistered && editable && (!loginAtCall || info) && status?.loggedIn !== true && (
+            {/* 0.6.33：GitHub Copilot CLI・Grok Build・Muse Code には、公式のログインのコマンドがある。0.6.56：Antigravity CLI は agy を開く。
+                押すと、ログインの手引きを出す（ターミナルを開き、戻ったら確かめる） */}
+            {isRegistered && editable && status?.loggedIn !== true && guide !== kind && (
               <button
                 type="button"
                 className="primary"
                 onClick={() => {
                   setError('')
-                  cliLogin(kind).catch((err: unknown) => setError(fmtError(String(err))))
+                  onGuide(kind)
                 }}
               >
                 {t.agents.cli.login}
               </button>
             )}
           </div>
+          {isRegistered && editable && guide === kind && (
+            <LoginGuide
+              kind={kind}
+              onStatus={(s) => setStatuses((all) => [...(all ?? []).filter((x) => x.kind !== s.kind), s])}
+              onClose={() => onGuide(null)}
+            />
+          )}
+          </Fragment>
         )
       })}
       {/* 0.6.27：自分の判断で席にする CLI も、同じ一覧の行に並べる（別の欄にすると、どれが席になるのか分かりにくい） */}
@@ -404,6 +453,183 @@ function CliSeatSettings({ registered, found, editable, onRegister, rediscover }
         </button>
       </div>
       {error && <div className="error-text small">{error}</div>}
+    </div>
+  )
+}
+
+/** 0.6.56：ログインしている CLI の状態の文（「（契約）」は、定額と分かるときだけ） */
+function loggedInText(kind: AgentKind, status: CliStatus): string {
+  const billing = cliBilling(kind, status.method)
+  return billing === 'key' ? t.agents.cli.loggedInKey : billing === 'plan' ? t.agents.cli.loggedIn : t.agents.cli.loggedInUnknown
+}
+
+/** 0.6.56：ログインの手引きを出す CLI（ログインのある、契約で動く席） */
+const isGuideKind = (kind: AgentKind): boolean => (PLAN_ROW_KINDS as readonly string[]).includes(kind)
+/** 0.6.56：ログインを前もって確かめる公式のコマンドが無い CLI（ログインは、呼んだときに分かる） */
+const UNCHECKABLE_LOGIN_KINDS: readonly AgentKind[] = ['antigravity', 'copilot']
+/** 0.6.56：手引きが、ログインを待つ長さと、確かめ直す間かく */
+const GUIDE_WAIT_MS = 10 * 60 * 1000
+const GUIDE_POLL_MS = 8 * 1000
+/** 0.6.56：Muse Code の支払い方法を登録するページ（CLI 自身が「subscribe at …」と案内する宛先。開く前に、宛先を見せて確かめる） */
+const MUSE_PAYMENT_URL = 'https://accountscenter.meta.com/muse_code/'
+/** 0.6.56：手引きが、ターミナルを自分で開いた最後（設定の別の頁で、同じ手引きが出し直されても、すぐには開き直さない） */
+let lastAutoLogin = { kind: '', at: 0 }
+
+/**
+ * 0.6.56：「使う」のあと、ログインまで順に案内する（持ち主の「ログインまで使うで手引するようなシステムにしといてや」）。
+ * 登録 →（Muse Code は、支払い方法の登録）→ ターミナルでログイン（開くのは、このアプリ。ログインは、利用者）→ 戻ったら、自動で確かめる → 使える。
+ * 確かめは、CLI の公式のコマンドだけ（ログインの情報は読まない）。API キーでログインしていたら、料金がかかると知らせる
+ */
+function LoginGuide({ kind, onStatus, onClose }: { kind: AgentKind; onStatus?: (status: CliStatus) => void; onClose: () => void }) {
+  const g = t.agents.cli.guide
+  const name = AGENT_LABEL[kind]
+  const checkable = !UNCHECKABLE_LOGIN_KINDS.includes(kind)
+  const [status, setStatus] = useState<CliStatus | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [opened, setOpened] = useState(false)
+  // Muse Code は、支払い方法が無いと、ログインの直後に CLI が外す。先に、登録してあるかを利用者に聞く
+  const [paymentOk, setPaymentOk] = useState(kind !== 'muse')
+  const [manualDone, setManualDone] = useState(false)
+  const [error, setError] = useState('')
+  const busy = useRef(false)
+  const started = useRef(false)
+  const until = useRef(0)
+  const loggedIn = status?.loggedIn === true
+  const done = loggedIn || manualDone
+
+  const check = async (): Promise<CliStatus | null> => {
+    if (!checkable || busy.current) return null
+    busy.current = true
+    setChecking(true)
+    try {
+      const found = (await cliStatus(kind)).find((s) => s.kind === kind) ?? null
+      setStatus(found)
+      if (found) onStatus?.(found)
+      if (found?.need === 'payment') setPaymentOk(false)
+      return found
+    } catch (err) {
+      setError(fmtError(String(err)))
+      return null
+    } finally {
+      busy.current = false
+      setChecking(false)
+    }
+  }
+  const openLogin = (): void => {
+    setError('')
+    // 開く前の確かめの結果では「まだログインしていません」と出さない（開いたあとの確かめから出す）
+    setStatus(null)
+    until.current = Date.now() + GUIDE_WAIT_MS
+    setOpened(true)
+    cliLogin(kind).catch((err: unknown) => setError(fmtError(String(err))))
+  }
+  // 出したら、まず確かめる。ログインしていなければ、ターミナルを開く（Muse Code は、支払い方法を確かめてから。1回だけ）
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    void (async () => {
+      const first = checkable ? await check() : null
+      if (first?.loggedIn === true || kind === 'muse') return
+      if (lastAutoLogin.kind === kind && Date.now() - lastAutoLogin.at < GUIDE_WAIT_MS) {
+        // もう開いてある（別の頁で開いた）。開き直さず、待つ
+        until.current = Date.now() + GUIDE_WAIT_MS
+        setOpened(true)
+        return
+      }
+      lastAutoLogin = { kind, at: Date.now() }
+      openLogin()
+    })()
+  }, [kind])
+  // ターミナルを開いたら、このアプリに戻ったときと、8秒ごと（10分まで）に確かめる
+  useEffect(() => {
+    if (!opened || loggedIn || !checkable) return
+    const onFocus = (): void => void check()
+    window.addEventListener('focus', onFocus)
+    const timer = window.setInterval(() => {
+      if (Date.now() < until.current) void check()
+    }, GUIDE_POLL_MS)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.clearInterval(timer)
+    }
+  }, [opened, loggedIn])
+
+  // 済んだ手順・いまの手順（太字）・まだの手順（薄く）
+  const stepClass = (finished: boolean, active: boolean, pending: boolean): string => `login-guide-step${finished ? ' done' : active ? ' active' : pending ? ' pending' : ''}`
+  return (
+    <div className="login-guide" role="group" aria-label={g.title(name)}>
+      <strong>{g.title(name)}</strong>
+      <ol>
+        <li className={stepClass(true, false, false)}>{g.registered}</li>
+        {kind === 'muse' && (
+          <li className={stepClass(paymentOk, !paymentOk, false)}>
+            {g.payment}
+            {!paymentOk && (
+              <span className="login-guide-actions">
+                <button type="button" onClick={() => openLink(MUSE_PAYMENT_URL)}>
+                  {g.paymentOpen}
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    setPaymentOk(true)
+                    openLogin()
+                  }}
+                >
+                  {g.paymentDone}
+                </button>
+              </span>
+            )}
+          </li>
+        )}
+        <li className={stepClass(done, paymentOk && !opened && !done, !paymentOk)}>
+          {opened ? g.loginOpened : g.login}
+          {g.how[kind] && <span className="small muted block">{g.how[kind]}</span>}
+          {paymentOk && !done && (
+            <span className="login-guide-actions">
+              <button type="button" className={opened ? '' : 'primary'} onClick={openLogin}>
+                {opened ? g.reopen : g.open}
+              </button>
+            </span>
+          )}
+        </li>
+        <li className={stepClass(done, opened && !done, !opened)}>
+          {checkable ? g.check : g.checkManual}
+          {opened && !done && (
+            <span className="login-guide-actions">
+              {checkable ? (
+                <button type="button" disabled={checking} onClick={() => void check()}>
+                  {checking ? t.agents.cli.checking : g.checkNow}
+                </button>
+              ) : (
+                <button type="button" className="primary" onClick={() => setManualDone(true)}>
+                  {g.finished}
+                </button>
+              )}
+            </span>
+          )}
+          {checkable && opened && status && !loggedIn && !checking && <span className="small warning block">{status.need === 'payment' ? g.needPayment : g.notYet}</span>}
+        </li>
+      </ol>
+      {loggedIn && status && cliBilling(kind, status.method) === 'key' && <div className="small warning">{g.keyWarning}</div>}
+      {loggedIn && status && cliBilling(kind, status.method) !== 'key' && <div className="small">{g.ready(name)}</div>}
+      {manualDone && <div className="small">{g.readyAtCall(name)}</div>}
+      {done && status && cliBilling(kind, status.method) === 'unknown' && <div className="small warning">{g.billingUnknown}</div>}
+      {error && <div className="error-text small">{error}</div>}
+      <div className="login-guide-actions">
+        <button
+          type="button"
+          className={done ? 'primary' : ''}
+          onClick={() => {
+            // 閉じたあとで「ログインする」を押したら、また開く
+            lastAutoLogin = { kind: '', at: 0 }
+            onClose()
+          }}
+        >
+          {done ? g.close : g.later}
+        </button>
+      </div>
     </div>
   )
 }

@@ -1148,10 +1148,11 @@ impl Host {
 
     /// 登録してある CLI の、ログインの状態（席にできるものと、Grok Build）。
     /// 0.6.23：Google の CLI は、確かめる公式のコマンドが無いので、「分からない」として、登録してあることだけを返す
-    pub fn cli_status(&self) -> Vec<agents::cli_seat::CliStatus> {
+    /// 0.6.56：only を渡すと、その CLI だけを確かめる（ログインの手引きが、待つあいだに何度も確かめるため。全部だと数十秒かかる）
+    pub fn cli_status(&self, only: Option<agents::AgentKind>) -> Vec<agents::cli_seat::CliStatus> {
         // 0.6.33：席にできる CLI は、全部返す（確かめるコマンドが無い Muse Code も。前は返さず、オンにしても席の候補に出なかった）
         let agents = self.agents.lock().unwrap().clone();
-        agents.iter().filter(|a| agents::cli_seat::is_seat_kind(a.kind)).map(agents::cli_seat::cli_status).collect()
+        agents.iter().filter(|a| agents::cli_seat::is_seat_kind(a.kind) && only.is_none_or(|k| k == a.kind)).map(agents::cli_seat::cli_status).collect()
     }
 
     /// その CLI のログインのコマンドを、新しいターミナルで動かす（ログインは、利用者が、そのターミナルで進める）

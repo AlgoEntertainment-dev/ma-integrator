@@ -660,6 +660,9 @@ pub struct CliStatus {
     pub logged_in: Option<bool>,
     /// subscription＝契約のログイン ／ key＝API キー ／ None＝分からない
     pub method: Option<String>,
+    /// 0.6.56：ログインのほかに要るもの（payment＝支払い方法の登録。Muse Code）。画面の手引きが、次の一歩として出す
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub need: Option<String>,
 }
 
 /// ログインの状態を確かめるコマンド（各 CLI の公式のもの）
@@ -754,6 +757,9 @@ pub fn login_args(kind: AgentKind) -> Option<&'static [&'static str]> {
         // 0.6.54：Muse Code 1.4.25 には、公式の muse login がある（muse --help の「login  Log in to a provider」。
         // ログインしていないときの CLI のエラーも「run `muse login`」と言う）。0.6.38〜0.6.53 は muse をそのまま開いていた
         AgentKind::Muse => Some(&["login"]),
+        // 0.6.56：Antigravity CLI には、ログインだけのコマンドが無い。公式の案内どおり、agy を起動して、画面の案内でログインする
+        // （持ち主の「ログインまで使うで手引するようなシステムにしといてや」。前は、ターミナルで自分で agy と打っていた）
+        AgentKind::Antigravity => Some(&[]),
         // 0.6.33：どちらも、公式のログインのコマンド（ブラウザで、利用者が進める）
         AgentKind::Copilot | AgentKind::Kiro => Some(&["login"]),
         _ => None,
@@ -835,6 +841,9 @@ pub fn read_status(kind: AgentKind, exit_code: Option<i32>, output: &str) -> Cli
         AgentKind::Muse => {
             if not_in || lower.contains("payment method") {
                 status.logged_in = Some(false);
+                if lower.contains("payment method") {
+                    status.need = Some("payment".into());
+                }
             } else if exit_code == Some(0) {
                 status.logged_in = Some(true);
             }
@@ -1175,6 +1184,8 @@ mod tests {
         assert_eq!(read_status(AgentKind::Muse, Some(1), "muse usage: not logged in: run `muse login` first").logged_in, Some(false));
         let no_payment = "Muse Code requires a payment method — subscribe at https://accountscenter.meta.com/muse_code/, then log in again.";
         assert_eq!(read_status(AgentKind::Muse, Some(1), no_payment).logged_in, Some(false));
+        assert_eq!(read_status(AgentKind::Muse, Some(1), no_payment).need.as_deref(), Some("payment"));
+        assert_eq!(read_status(AgentKind::Muse, Some(1), "muse usage: not logged in: run `muse login` first").need, None);
         assert_eq!(read_status(AgentKind::Muse, Some(0), "allowance").logged_in, Some(true));
         assert_eq!(read_status(AgentKind::Muse, Some(0), "allowance").method, None);
         assert_eq!(read_status(AgentKind::Muse, None, "").logged_in, None);
@@ -1341,7 +1352,7 @@ Available models:
     #[test]
     fn login_status_is_read_without_keeping_the_output() {
         let claude = read_status(AgentKind::Claude, Some(0), r#"{"loggedIn":true,"authMethod":"claude.ai","email":"someone@example.com"}"#);
-        assert_eq!(claude, CliStatus { kind: Some(AgentKind::Claude), logged_in: Some(true), method: Some("subscription".into()) });
+        assert_eq!(claude, CliStatus { kind: Some(AgentKind::Claude), logged_in: Some(true), method: Some("subscription".into()), need: None });
         assert_eq!(read_status(AgentKind::Claude, Some(1), r#"{"loggedIn":false}"#).logged_in, Some(false));
         assert_eq!(read_status(AgentKind::Claude, Some(0), r#"{"loggedIn":true,"authMethod":"api_key"}"#).method.as_deref(), Some("key"));
         assert_eq!(read_status(AgentKind::Codex, Some(0), "\nLogged in using ChatGPT").method.as_deref(), Some("subscription"));
@@ -1355,6 +1366,7 @@ Available models:
         let text = serde_json::to_string(&claude).unwrap();
         assert!(!text.contains("example.com"));
         assert_eq!(login_args(AgentKind::Claude), Some(&["auth", "login"][..]));
-        assert_eq!(login_args(AgentKind::Antigravity), None);
+        assert_eq!(login_args(AgentKind::Antigravity), Some(&[][..]));
+        assert_eq!(login_args(AgentKind::Gemini), None);
     }
 }

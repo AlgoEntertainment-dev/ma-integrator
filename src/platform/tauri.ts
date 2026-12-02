@@ -402,7 +402,8 @@ export const tauriAgentAdmin: AgentAdminApi = {
     connectInfo: () => invoke<{ url: string; token: string }>('control_connect_info'),
     resetToken: () => invoke<ControlView>('control_reset_token'),
   },
-  cliStatus: () => invoke<CliStatus[]>('cli_status'),
+  // 0.6.56：kind を渡すと、その CLI だけを確かめる（ログインの手引きが、待つあいだに確かめる）
+  cliStatus: (kind) => invoke<CliStatus[]>('cli_status', { kind: kind ?? null }),
   cliLogin: (kind) => invoke<void>('cli_login', { kind }),
   cliInstall: (kind) => invoke<void>('cli_install', { kind }),
   cliInstallLines: () => invoke<{ kind: string; command: string }[]>('cli_install_lines'),

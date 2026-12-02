@@ -386,7 +386,7 @@ export interface AgentAdminApi {
   /** 0.6.4（A）：git に入れなかった大きいファイルを、作業場所の .gitignore に足す（人がボタンを押したときだけ）。足した行を返す */
   ignoreLarge?(convId: string, paths: string[]): Promise<string[]>
   /** 登録してある CLI の、ログインの状態（ログインしているか・契約かキーか、だけ） */
-  cliStatus?(): Promise<CliStatus[]>
+  cliStatus?(kind?: AgentKind): Promise<CliStatus[]>
   /** その CLI のログインのコマンドを、新しいターミナルで開く（ログインそのものは、利用者がする） */
   cliLogin?(kind: AgentKind): Promise<void>
   /** 0.6.41：入っていない CLI を、公式の入れ方で、新しいターミナルで入れる（動かす1行は、Rust の決まった表から） */

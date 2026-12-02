@@ -1551,6 +1551,44 @@ button.link {
   margin: 6px 0;
 }
 
+/* 0.6.56：「使う」のあとの、ログインまでの手引き */
+.login-guide {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 6px 0 10px;
+  background: var(--surface);
+}
+.login-guide ol {
+  margin: 6px 0;
+  padding-left: 1.4em;
+}
+.login-guide-step {
+  margin: 4px 0;
+}
+.login-guide-step.pending {
+  color: var(--muted);
+}
+.login-guide-step.active {
+  color: var(--text);
+  font-weight: 600;
+}
+.login-guide-step.active .small {
+  font-weight: normal;
+}
+.login-guide-step.done {
+  color: var(--ok-text);
+}
+.login-guide-step.done::marker {
+  content: '✓ ';
+}
+.login-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 .agent-row-head {
   display: flex;
   flex-wrap: wrap;

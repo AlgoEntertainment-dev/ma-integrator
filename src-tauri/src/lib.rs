@@ -997,9 +997,9 @@ fn cli_stop(window: WebviewWindow, state: State<'_, AppState>, request_id: Strin
 
 /// 登録してある CLI の、ログインの状態（ログインしているか・契約かキーか、だけ。CLI の出力そのものは、返さない）
 #[tauri::command]
-async fn cli_status(state: State<'_, AppState>) -> Result<Vec<agents::cli_seat::CliStatus>, String> {
+async fn cli_status(state: State<'_, AppState>, kind: Option<agents::AgentKind>) -> Result<Vec<agents::cli_seat::CliStatus>, String> {
     let host = state.host.clone();
-    tauri::async_runtime::spawn_blocking(move || host.cli_status()).await.map_err(|_| "cli_failed".to_string())
+    tauri::async_runtime::spawn_blocking(move || host.cli_status(kind)).await.map_err(|_| "cli_failed".to_string())
 }
 
 /// その CLI のログインのコマンドを、新しいターミナルで開く。画面の窓からだけ

@@ -469,8 +469,8 @@ export const canTile = (): boolean => canUseBrowser() && !!agentAdmin?.browser?.
 export const browserPick = (tab: string, action: 'start' | 'poll' | 'stop'): Promise<PickView | null> => agentAdmin?.browser?.pick?.(tab, action) ?? Promise.resolve(null)
 /** 0.6.1（A）：人に聞く送信が変わったら知らせる（PC の画面だけ） */
 export const onBrowserChanged = (listener: () => void): void => agentAdmin?.browser?.onChanged(listener)
-/** 登録してある CLI の、ログインの状態（契約で動く席） */
-export const cliStatus = (): Promise<CliStatus[]> => agentAdmin?.cliStatus?.() ?? Promise.resolve([])
+/** 登録してある CLI の、ログインの状態（契約で動く席）。0.6.56：kind を渡すと、その CLI だけ */
+export const cliStatus = (kind?: AgentKind): Promise<CliStatus[]> => agentAdmin?.cliStatus?.(kind) ?? Promise.resolve([])
 
 let firstSeatTried = false
 /**
