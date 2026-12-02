@@ -84,7 +84,8 @@ export function applyAppConfig(root, { write = true } = {}) {
     const file = join(root, path)
     if (!existsSync(file)) continue
     const [before, after] = edit(file)
-    if (before === after) continue
+    // Windows で取り出すと、改行が CRLF になることがある（GitHub の Windows の実行環境）。改行の違いは、ずれと数えない
+    if (before === after || before.replace(/\r\n/g, '\n') === after.replace(/\r\n/g, '\n')) continue
     changed.push(path)
     if (write) writeFileSync(file, after)
   }

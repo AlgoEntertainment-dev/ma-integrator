@@ -1,7 +1,7 @@
 // 配布元の設定（dist:configure）と、更新ファイルへの署名の部品のテスト。
 // 本物の設定・鍵には触らない：一時フォルダに、設定ファイルの写しと、テスト用の鍵を作って確かめる。
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -238,8 +238,11 @@ describe('更新のお知らせファイル（latest.json）の組み立てと�
   })
 })
 
-describe('macOS 版の署名の設定（ワークフローと、手順書）', () => {
-  const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8')
+// 公開のリポジトリの写しには、リリースのワークフローを入れない（scripts/public-snapshot.mjs）
+const RELEASE_WORKFLOW = join(ROOT, '.github', 'workflows', 'release.yml')
+describe.skipIf(!existsSync(RELEASE_WORKFLOW))('macOS 版の署名の設定（ワークフローと、手順書）', () => {
+  // 飛ばすときも、この中は読まれる。ファイルが無いときは、読まない
+  const workflow = existsSync(RELEASE_WORKFLOW) ? readFileSync(RELEASE_WORKFLOW, 'utf8') : ''
   const guide = readFileSync(join(ROOT, 'docs', 'setup', 'mac-signing.md'), 'utf8')
   const SECRETS = ['APPLE_API_ISSUER', 'APPLE_API_KEY', 'APPLE_API_KEY_P8', 'APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD', 'APPLE_SIGNING_IDENTITY']
 
