@@ -682,6 +682,10 @@ pub fn status_args(kind: AgentKind) -> Option<&'static [&'static str]> {
         // ログインしていなければ「not logged in: run `muse login` first」と出る。ログインのファイル（auth.json）は、
         // ログアウトしたあとも残るので、ファイルのあるなしでは見分けない
         AgentKind::Muse => Some(&["usage"]),
+        // 0.6.57：Antigravity CLI の公式の models（agy --help の「List available models」。サーバーから一覧を取る。料金はかからない）。
+        // ログインしてあれば、モデルの一覧（「名前<TAB>表示名」の行）が出る（2026-12-03 に、この PC の agy で確かめた）。
+        // ログインしていないときの出力は、まだ見ていないので、「ログインしていない」の言葉が無ければ「分からない」にする
+        AgentKind::Antigravity => Some(&["models"]),
         _ => None,
     }
 }
@@ -817,6 +821,13 @@ pub fn read_status(kind: AgentKind, exit_code: Option<i32>, output: &str) -> Cli
         }
         // 0.6.26：Grok Build の確かめるコマンドは、版によって無いことがある（公式のコマンドの一覧に無い）。
         // 「ログインしていない」と書いてあるときだけ false、ログインしていると読めたときだけ true、ほかは分からない
+        AgentKind::Antigravity => {
+            if not_in {
+                status.logged_in = Some(false);
+            } else if exit_code == Some(0) && output.lines().any(|l| l.split('\t').filter(|w| !w.trim().is_empty()).count() >= 2) {
+                status.logged_in = Some(true);
+            }
+        }
         AgentKind::Grok => {
             if not_in {
                 status.logged_in = Some(false);
@@ -1272,6 +1283,13 @@ Available models:
         }
         // ログイン：Copilot は確かめるコマンドが無い（呼んだときに分かる）。Kiro は whoami
         assert_eq!(status_args(AgentKind::Copilot), None);
+        // 0.6.57：Antigravity CLI は、公式の models で見分ける（出力は、この PC の agy で実際に出たもの）
+        assert_eq!(status_args(AgentKind::Antigravity), Some(&["models"][..]));
+        let agy = "Fetching available models...\ngemini-4-neon-high\tGemini 4 Neon (High)\n";
+        assert_eq!(read_status(AgentKind::Antigravity, Some(0), agy).logged_in, Some(true));
+        assert_eq!(read_status(AgentKind::Antigravity, Some(1), "Error: not logged in").logged_in, Some(false));
+        assert_eq!(read_status(AgentKind::Antigravity, Some(1), "something else").logged_in, None);
+        assert_eq!(read_status(AgentKind::Antigravity, Some(0), "Fetching available models...\n").logged_in, None);
         assert_eq!(login_args(AgentKind::Copilot), Some(&["login"][..]));
         assert_eq!(status_args(AgentKind::Kiro), Some(&["whoami", "--format", "json"][..]));
         assert_eq!(login_args(AgentKind::Kiro), Some(&["login"][..]));

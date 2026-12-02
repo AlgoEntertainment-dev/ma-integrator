@@ -292,6 +292,7 @@ function CliSeatSettings({
   onGuide: (kind: AgentKind | null) => void
 }) {
   const [statuses, setStatuses] = useState<CliStatus[] | null>(null)
+  const [confirmed, setConfirmed] = useState<string[]>(loginConfirmedKinds)
   // 0.6.41：入っていない CLI の、公式の入れ方（Rust の決まった表。画面からは、種類しか渡せない）
   const [installLines, setInstallLines] = useState<Record<string, string>>({})
   // 0.6.41：「入れる」を押したら、このアプリに戻ってきたときに、探し直す。
@@ -374,6 +375,7 @@ function CliSeatSettings({
         if (searching) state = t.agents.cli.checking
         else if (!isFound) state = t.agents.cli.notInstalled
         else if (!isRegistered) state = isSeatOnlyAgentKind(kind) ? t.agents.cli.notRegisteredSeatOnly : t.agents.cli.notRegistered
+        else if (loginAtCall && (status?.loggedIn ?? null) === null && confirmed.includes(kind)) state = t.agents.cli.loginConfirmed
         else if (loginAtCall && (status?.loggedIn ?? null) === null) state = info ? info.loginAtCall : t.agents.cli.loginAtCall
         else if (!status) state = checking ? t.agents.cli.checking : t.agents.cli.unknown
         // 0.6.56：「（契約）」と出すのは、定額と分かるときだけ（Grok Build・Muse Code などは、分からないと出す）
@@ -403,13 +405,13 @@ function CliSeatSettings({
             {isRegistered && editable && status?.loggedIn !== true && guide !== kind && (
               <button
                 type="button"
-                className="primary"
+                className={confirmed.includes(kind) ? '' : 'primary'}
                 onClick={() => {
                   setError('')
                   onGuide(kind)
                 }}
               >
-                {t.agents.cli.login}
+                {confirmed.includes(kind) ? t.agents.cli.relogin : t.agents.cli.login}
               </button>
             )}
           </div>
@@ -417,6 +419,7 @@ function CliSeatSettings({
             <LoginGuide
               kind={kind}
               onStatus={(s) => setStatuses((all) => [...(all ?? []).filter((x) => x.kind !== s.kind), s])}
+              onConfirmed={() => setConfirmed(loginConfirmedKinds())}
               onClose={() => onGuide(null)}
             />
           )}
@@ -465,8 +468,29 @@ function loggedInText(kind: AgentKind, status: CliStatus): string {
 
 /** 0.6.56：ログインの手引きを出す CLI（ログインのある、契約で動く席） */
 const isGuideKind = (kind: AgentKind): boolean => (PLAN_ROW_KINDS as readonly string[]).includes(kind)
-/** 0.6.56：ログインを前もって確かめる公式のコマンドが無い CLI（ログインは、呼んだときに分かる） */
-const UNCHECKABLE_LOGIN_KINDS: readonly AgentKind[] = ['antigravity', 'copilot']
+/** 0.6.56：ログインを前もって確かめる公式のコマンドが無い CLI（ログインは、呼んだときに分かる）。0.6.57：Antigravity CLI は、公式の agy models で確かめる */
+const UNCHECKABLE_LOGIN_KINDS: readonly AgentKind[] = ['copilot']
+/**
+ * 0.6.57：確かめられない CLI で、利用者が手引きの「終わった」を押したもの（この PC の画面の覚え。持ち主の「Copilotもログインするとか色々チェックつくのに使えますにならん」）。
+ * 席の欄に「ログインしました（あなたの確認）」と出し、青い「ログインする」を「ログインし直す」にする。本当のログインは、呼んだときに確かめる
+ */
+const LOGIN_CONFIRMED_KEY = 'maic.cliLoginConfirmed'
+function loginConfirmedKinds(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(LOGIN_CONFIRMED_KEY) ?? '[]')
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+function setLoginConfirmed(kind: AgentKind, on: boolean): void {
+  try {
+    const rest = loginConfirmedKinds().filter((k) => k !== kind)
+    localStorage.setItem(LOGIN_CONFIRMED_KEY, JSON.stringify(on ? [...rest, kind] : rest))
+  } catch {
+    // 覚えられなくても、表示が前のままになるだけ
+  }
+}
 /** 0.6.56：手引きが、ログインを待つ長さと、確かめ直す間かく */
 const GUIDE_WAIT_MS = 10 * 60 * 1000
 const GUIDE_POLL_MS = 8 * 1000
@@ -480,7 +504,7 @@ let lastAutoLogin = { kind: '', at: 0 }
  * 登録 →（Muse Code は、支払い方法の登録）→ ターミナルでログイン（開くのは、このアプリ。ログインは、利用者）→ 戻ったら、自動で確かめる → 使える。
  * 確かめは、CLI の公式のコマンドだけ（ログインの情報は読まない）。API キーでログインしていたら、料金がかかると知らせる
  */
-function LoginGuide({ kind, onStatus, onClose }: { kind: AgentKind; onStatus?: (status: CliStatus) => void; onClose: () => void }) {
+function LoginGuide({ kind, onStatus, onConfirmed, onClose }: { kind: AgentKind; onStatus?: (status: CliStatus) => void; onConfirmed?: () => void; onClose: () => void }) {
   const g = t.agents.cli.guide
   const name = AGENT_LABEL[kind]
   const checkable = !UNCHECKABLE_LOGIN_KINDS.includes(kind)
@@ -517,6 +541,11 @@ function LoginGuide({ kind, onStatus, onClose }: { kind: AgentKind; onStatus?: (
   }
   const openLogin = (): void => {
     setError('')
+    // ログインし直すあいだは、前の「終わった」を外す
+    if (!checkable) {
+      setLoginConfirmed(kind, false)
+      onConfirmed?.()
+    }
     // 開く前の確かめの結果では「まだログインしていません」と出さない（開いたあとの確かめから出す）
     setStatus(null)
     until.current = Date.now() + GUIDE_WAIT_MS
@@ -603,7 +632,15 @@ function LoginGuide({ kind, onStatus, onClose }: { kind: AgentKind; onStatus?: (
                   {checking ? t.agents.cli.checking : g.checkNow}
                 </button>
               ) : (
-                <button type="button" className="primary" onClick={() => setManualDone(true)}>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    setManualDone(true)
+                    setLoginConfirmed(kind, true)
+                    onConfirmed?.()
+                  }}
+                >
                   {g.finished}
                 </button>
               )}

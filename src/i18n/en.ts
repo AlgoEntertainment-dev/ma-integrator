@@ -1413,7 +1413,10 @@ export const en: Messages = {
       unknown: 'Sign-in status unknown',
       notLoggedIn: 'Not signed in',
       // 0.6.30: Antigravity CLI has no official command to check the sign-in (it is found out when called)
-      loginAtCall: 'Available (the sign-in is checked when it is called; to sign in, type "agy" in a terminal)',
+      loginAtCall: 'Sign-in status unknown (sign in with "Sign in"; it is also checked when called)',
+      // 0.6.57: a CLI whose sign-in cannot be checked in advance (GitHub Copilot CLI), where the user pressed "Done" in the guide
+      loginConfirmed: 'Signed in (you pressed "Done"; it is also checked when called)',
+      relogin: 'Sign in again',
       loggedIn: 'Signed in (plan)',
       loggedInKey: 'Signed in (API key — charges apply)',
       // 0.6.56: signed in, but whether it is flat-rate is unknown (Grok Build, Muse Code, OpenCode and so on)
@@ -1449,7 +1452,7 @@ export const en: Messages = {
       copilot: {
         about: 'The CLI (copilot) of GitHub Copilot. The GitHub terms and the Copilot additional terms apply',
         note: 'GitHub’s docs describe running it headless from scripts and automation. It uses your plan’s AI credits (by usage). On Free and individual plans, what you send may be used to improve models (you can turn this off in GitHub settings)',
-        loginAtCall: 'Available (the sign-in is checked when it is called; press "Sign in" or type "copilot login" in a terminal)',
+        loginAtCall: 'The sign-in cannot be checked in advance (Copilot CLI has no command for it). Sign in with "Sign in", then press "Done"',
       },
       // 0.6.34: Grok Build and Muse Code (seats without turning anything on; the owner's decision)
       grok: {
@@ -1479,8 +1482,8 @@ export const en: Messages = {
           codex: 'Choose "Sign in with ChatGPT" and sign in with your ChatGPT account (plan). Signing in with an API key is charged.',
           opencode: 'Choose a company and sign in. Signing in with an API key is charged.',
           cursor: 'Sign in with your Cursor account.',
-          antigravity: 'agy starts. Sign in with your Google account (Google AI Pro, Ultra and so on) as it tells you, then close agy.',
-          copilot: 'Sign in with your GitHub account (enter the code it shows in the browser).',
+          antigravity: 'agy starts (agy has no sign-in-only command). Sign in with your Google account (Google AI Pro, Ultra and so on) as it tells you, then close agy.',
+          copilot: 'A browser opens; approve with your GitHub account.',
           grok: 'Sign in with your grok.com account.',
           muse: 'Sign in with your Meta account in the browser and approve (this is separate from the Muse website sign-in).',
         } as Partial<Record<string, string>>,

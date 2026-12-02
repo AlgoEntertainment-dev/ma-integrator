@@ -190,7 +190,7 @@ describe('画面から開ける外部のページ', () => {
 
   it('「OpenAI 互換」の接続先のエラーにも、その提供元のページへの案内が付く', () => {
     const credit = explainError('HTTP 402: Insufficient Balance', 'deepseek')
-    expect(credit).toMatchObject({ code: 'no_credit', provider: 'DeepSeek（直接）', action: { kind: 'link', url: 'https://platform.deepseek.com/top_up', target: 'credits' } })
+    expect(credit).toMatchObject({ code: 'no_credit', provider: 'DeepSeek', action: { kind: 'link', url: 'https://platform.deepseek.com/top_up', target: 'credits' } })
     expect(explainError('HTTP 401: Incorrect API key provided', 'xai')).toMatchObject({ code: 'invalid_key', action: { kind: 'settings' } })
   })
 })

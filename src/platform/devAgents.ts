@@ -200,7 +200,7 @@ export function devAgents(options: DevAgentsOptions = {}): DevAgents {
       cliStatus: async (kind) =>
         registered
           .filter((a) => !kind || a.kind === kind)
-          .map((a) => ({ kind: a.kind, loggedIn: a.kind === 'antigravity' || a.kind === 'copilot' ? null : signedIn.has(a.kind), method: signedIn.has(a.kind) ? ('subscription' as const) : null })),
+          .map((a) => ({ kind: a.kind, loggedIn: a.kind === 'copilot' ? null : signedIn.has(a.kind), method: signedIn.has(a.kind) ? ('subscription' as const) : null })),
       async cliLogin(kind) {
         setTimeout(() => signedIn.add(kind), 3000)
       },

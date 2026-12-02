@@ -74,7 +74,7 @@ const BUILTIN: RealProvider[] = [
   },
   {
     id: 'openai',
-    label: 'OpenAI（直接）',
+    label: 'OpenAI',
     needsKey: true,
     keyForModels: true,
     pricedViaOpenRouter: true,
@@ -87,7 +87,7 @@ const BUILTIN: RealProvider[] = [
   },
   {
     id: 'anthropic',
-    label: 'Anthropic（直接）',
+    label: 'Anthropic',
     needsKey: true,
     keyForModels: true,
     pricedViaOpenRouter: true,
@@ -100,7 +100,7 @@ const BUILTIN: RealProvider[] = [
   },
   {
     id: 'google',
-    label: 'Google Gemini（直接）',
+    label: 'Google Gemini',
     needsKey: true,
     keyForModels: true,
     pricedViaOpenRouter: true,

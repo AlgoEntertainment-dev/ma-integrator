@@ -1,4 +1,4 @@
-# MA Integrator ベータ版の手引き（0.8.36） / Beta guide (0.8.36)
+# MA Integrator ベータ版の手引き（0.8.37） / Beta guide (0.8.37)
 
 <img src="../src-tauri/icons/128x128.png" width="64" height="64" alt="MA Integrator のアイコン / MA Integrator icon">
 
@@ -15,10 +15,11 @@
 
 ### 配るもの
 
-- `MAIntegrator_0.8.36_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
+- `MAIntegrator_0.8.37_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
 - **署名がありません。** 入れるときに Windows の警告が出ます（下の「入れ方」）。
 - **自動の更新はありません。** 新しい版は【送り先】でお知らせします。新しいインストーラーを上から入れてください（会話・設定・キーは残ります）。
-- **0.8.35 との違い：** 設定の「CLI」と「コーディングエージェント」で「使う」を押すと、ログインまで順に案内します。ターミナルを開き（ログインは、あなたがします）、このアプリに戻ると、自動で確かめて「ログインできました」と出ます。API キーでログインしていたら、料金がかかると知らせます。Muse Code は、先に支払い方法の登録の案内が出ます。
+- **0.8.36 との違い：** 接続先の名前から「（直接）」を外しました（「OpenAI」など）。設定の並びで、「CLI」を「API キー」より上にしました。Antigravity CLI のログインを、前もって確かめられるようにしました（公式の `agy models`）。GitHub Copilot CLI は、ログインを確かめるコマンドが無いので、手引きで「終わった」を押すと「ログインしました」と出るようにしました。
+- **0.8.35 との違い（0.8.36 で）：** 設定の「CLI」と「コーディングエージェント」で「使う」を押すと、ログインまで順に案内します。ターミナルを開き（ログインは、あなたがします）、このアプリに戻ると、自動で確かめて「ログインできました」と出ます。API キーでログインしていたら、料金がかかると知らせます。Muse Code は、先に支払い方法の登録の案内が出ます。
 - **0.8.34 との違い（0.8.35 で）：** Muse Code にログインしていないとき、AI の席の欄に「使えます」ではなく「ログインしていません」と出るようにしました。「ログインする」は、公式の `muse login` を開きます。Muse Code の CLI は、支払い方法を登録した Meta のアカウントが要ります。
 - **0.8.33 との違い（0.8.34 で）：** 使っていなかったライセンスと支払いの仕組みを、アプリから消しました（0.8.29 から、全部の機能が無料です）。できることは変わりません。スマホからの遠隔操作も、そのまま使えます。
 - **0.8.32 との違い（0.8.33 で）：** Muse Code にログインしていないとき、ほかのエラーではなく「ログインしていません」の案内（`muse login` の手順つき）が出るようにしました。開発の中身（公開用の写しを作るしくみ）も足しました。
@@ -79,7 +80,7 @@
 1. 【送り先】から、インストーラーを受け取ります。ブラウザが「一般的にダウンロードされていません」と出したら、「保存」（Edge は「…」→「保存」→「保持する」）を選びます。
 2. ダブルクリックすると、青い画面「**Windows によって PC が保護されました**」が出ます。署名を付けていないためです。
    1. 「**詳細情報**」を押します。
-   2. 「アプリ：MAIntegrator_0.8.36_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
+   2. 「アプリ：MAIntegrator_0.8.37_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
    3. 「**実行**」を押します。
 3. 「次へ」→「インストール」→「完了」。スタートメニューの「**MA Integrator**」から起動します。
 
@@ -163,10 +164,11 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 
 ### What you get
 
-- `MAIntegrator_0.8.36_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
+- `MAIntegrator_0.8.37_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
 - **It is not signed.** Windows shows a warning when you install it (see "Install").
 - **There are no automatic updates.** New versions are announced at 【contact】. Install the new installer over the old one (your conversations, settings and keys stay).
-- **Changes since 0.8.35:** Pressing "Use" under "CLI" or "Coding agents" in the settings now guides you step by step until you are signed in. It opens a terminal (you sign in yourself) and, when you come back to this app, checks automatically and says "Signed in". If you signed in with an API key, it tells you that charges apply. For Muse Code, it first shows how to add a payment method.
+- **Changes since 0.8.36:** "(direct)" has been removed from the service names ("OpenAI" and so on). In the settings, "CLI" now comes above "API keys". The Antigravity CLI sign-in is now checked in advance (the official `agy models`). GitHub Copilot CLI has no command to check the sign-in, so pressing "Done" in the guide now shows "Signed in".
+- **Changes in 0.8.36 (since 0.8.35):** Pressing "Use" under "CLI" or "Coding agents" in the settings now guides you step by step until you are signed in. It opens a terminal (you sign in yourself) and, when you come back to this app, checks automatically and says "Signed in". If you signed in with an API key, it tells you that charges apply. For Muse Code, it first shows how to add a payment method.
 - **Changes in 0.8.35 (since 0.8.34):** When Muse Code is not signed in, the AI seat panel now says "Not signed in" instead of "Available". "Sign in" opens the official `muse login`. The Muse Code CLI needs a Meta account with a payment method.
 - **Changes in 0.8.34 (since 0.8.33):** The unused license and payment code has been removed from the app (every feature has been free since 0.8.29). Nothing you can do changes, and the phone remote keeps working.
 - **Changes in 0.8.33 (since 0.8.32):** When Muse Code is not logged in, the app now shows the "not logged in" guide (with the `muse login` steps) instead of a generic error.
@@ -223,7 +225,7 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 1. Get the installer from 【contact】. If your browser says the file "isn't commonly downloaded", choose "Keep" (Edge: "..." → "Keep" → "Keep anyway").
 2. Double-click it. A blue screen "**Windows protected your PC**" appears, because the installer is not signed.
    1. Click "**More info**".
-   2. It shows "App: MAIntegrator_0.8.36_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
+   2. It shows "App: MAIntegrator_0.8.37_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
    3. Click "**Run anyway**".
 3. "Next" → "Install" → "Finish". Start "**MA Integrator**" from the Start menu.
 

@@ -57,7 +57,6 @@ export function SettingsDialog() {
   const pages: { id: SettingsPage; group: NavGroup; label: string; body: React.ReactNode }[] = [
     { id: 'general', group: 'basic', label: p.general, body: <GeneralPage /> },
     { id: 'limits', group: 'basic', label: p.limits, body: <LimitsPage /> },
-    { id: 'keys', group: 'ai', label: p.keys, body: <KeySection status={status} /> },
     ...(discovery.available
       ? [
           {
@@ -73,6 +72,8 @@ export function SettingsDialog() {
           },
         ]
       : []),
+    // 0.6.57：持ち主の「CLIをAPIより上にして」。契約で動く CLI を先に、API キーをその下に
+    { id: 'keys', group: 'ai', label: p.keys, body: <KeySection status={status} /> },
     {
       id: 'agents',
       group: 'ai',

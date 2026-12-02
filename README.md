@@ -1373,7 +1373,7 @@ OpenAI の Chat Completions と同じ形の API を持つ提供元は、汎用�
 ```json
 {
   "id": "deepseek",
-  "label": "DeepSeek（直接）",
+  "label": "DeepSeek",
   "baseUrl": "https://api.deepseek.com",
   "auth": "bearer",
   "endpoints": { "chat": "/chat/completions", "models": "/models" },

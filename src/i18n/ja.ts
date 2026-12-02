@@ -1418,7 +1418,10 @@ export const ja = {
       unknown: 'ログインの状態が分かりません',
       notLoggedIn: 'ログインしていません',
       // 0.6.30：Antigravity CLI は、ログインを確かめる公式のコマンドが無い（呼んだときに分かる）
-      loginAtCall: '使えます（ログインは、呼んだときに確かめます。ログインは、ターミナルで「agy」と打って進めます）',
+      loginAtCall: 'ログインの状態が分かりません（「ログインする」でログインします。呼んだときにも確かめます）',
+      // 0.6.57：ログインを前もって確かめられない CLI（GitHub Copilot CLI）で、利用者が手引きの「終わった」を押したもの
+      loginConfirmed: 'ログインしました（あなたが「終わった」を押しました。呼んだときにも確かめます）',
+      relogin: 'ログインし直す',
       loggedIn: 'ログイン済み（契約）',
       loggedInKey: 'ログイン済み（API キー。料金がかかります）',
       // 0.6.56：ログインしているが、定額か分からない（Grok Build・Muse Code・OpenCode など）
@@ -1454,7 +1457,7 @@ export const ja = {
       copilot: {
         about: 'GitHub の Copilot の CLI（copilot）。GitHub の規約と、Copilot の追加の規約が当たります',
         note: 'GitHub の文書が、スクリプトや自動化から、画面なしで動かすことを案内しています。契約の AI クレジット（使った量）から使います。Free や個人のプランでは、送った内容が、モデルの改善に使われることがあります（GitHub の設定で止められます）',
-        loginAtCall: '使えます（ログインは、呼んだときに確かめます。「ログインする」か、ターミナルで「copilot login」）',
+        loginAtCall: 'ログインの状態は、前もって確かめられません（Copilot CLI に、確かめるコマンドが無いため）。「ログインする」でログインし、終わったら「終わった」を押します',
       },
       // 0.6.34：Grok Build・Muse Code（設定なしで席にできる。持ち主の判断）
       grok: {
@@ -1484,8 +1487,8 @@ export const ja = {
           codex: '「Sign in with ChatGPT」を選び、ChatGPT のアカウント（契約）でログインします。API キーでログインすると、料金がかかります。',
           opencode: '使う会社を選んで、ログインします。API キーで入ると、料金がかかります。',
           cursor: 'Cursor のアカウントでログインします。',
-          antigravity: 'agy が起動します。案内どおりに Google のアカウント（Google AI Pro・Ultra など）でログインし、終わったら agy を閉じます。',
-          copilot: 'GitHub のアカウントでログインします（画面に出るコードを、ブラウザで入れます）。',
+          antigravity: 'agy が起動します（agy には、ログインだけのコマンドがありません）。案内どおりに Google のアカウント（Google AI Pro・Ultra など）でログインし、終わったら agy を閉じます。',
+          copilot: 'ブラウザが開くので、GitHub のアカウントで承認します。',
           grok: 'grok.com のアカウントでログインします。',
           muse: 'ブラウザで、Meta のアカウントでログインして承認します（ウェブの Muse のログインとは別です）。',
         } as Partial<Record<string, string>>,

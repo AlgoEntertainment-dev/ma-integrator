@@ -1,7 +1,7 @@
 [
   {
     "id": "deepseek",
-    "label": "DeepSeek（直接）",
+    "label": "DeepSeek",
     "baseUrl": "https://api.deepseek.com",
     "auth": "bearer",
     "endpoints": { "chat": "/chat/completions", "models": "/models" },
@@ -18,7 +18,7 @@
   },
   {
     "id": "xai",
-    "label": "xAI Grok（直接）",
+    "label": "xAI Grok",
     "baseUrl": "https://api.x.ai/v1",
     "auth": "bearer",
     "endpoints": { "chat": "/chat/completions", "models": "/models" },
@@ -34,7 +34,7 @@
   },
   {
     "id": "meta",
-    "label": "Meta Muse（直接）",
+    "label": "Meta Muse",
     "enabled": false,
     "note": "2026-11 の時点で、Meta の API（Muse Spark）は米国だけの公開の試し。日本から使えると確かめられたら、enabled を true にする（DECISIONS「D-6」）",
     "baseUrl": "https://api.meta.ai/v1",
