@@ -6,7 +6,6 @@
 //! - `workspace`：添付と、会話ごとの作業場所
 //! - `wsl`：Windows で、Claude Code を WSL2 の中（Linux の囲いの中）で動かす
 //! - `mcp`：外のサービスとつなぐ（MCP のクライアント。手元のサーバーと、ネットの向こうのサーバー）
-//! - `license`：ライセンスの札を、手元で確かめて、プランごとに使える機能を決める
 //! - `storage`：会話と設定の保存
 //! - `team`：チームで動かすエンジンの、メンバー・権限・予算・記録（足すだけ）
 //! - `host`：エンジン（TypeScript）が Rust に頼むことの窓口（デスクトップ版もサーバー版も、同じ関数を呼ぶ）
@@ -33,7 +32,6 @@ pub mod keys;
 pub mod large;
 #[cfg(test)]
 mod large_tests;
-pub mod license;
 pub mod mcp;
 pub mod migrate;
 pub mod notices;
@@ -81,12 +79,6 @@ pub mod app {
     pub const VERSION: &str = env!("CARGO_PKG_VERSION");
     /// 運営の中継の宛先（決まっていなければ、空。そのあいだ、中継を通す機能は使えない）
     pub const RELAY_URL: &str = env!("MAIC_RELAY_URL");
-    /// 運営のライセンスのサーバーの宛先（決まっていなければ、空）
-    pub const LICENSE_URL: &str = env!("MAIC_LICENSE_URL");
-    /// ライセンスの札を確かめる公開鍵の一覧（JSON。[{"kid":"...","key":"..."}]）
-    pub const LICENSE_KEYS: &str = env!("MAIC_LICENSE_KEYS");
-    /// ライセンスで、機能を出し分けるか（false のあいだは、全部の機能が使える）
-    pub const LICENSE_ENFORCED: &str = env!("MAIC_LICENSE_ENFORCED");
 
     /// 中継の宛先。開発用のビルドでは、環境変数 MAIC_RELAY_URL で、手元の中継に向けられる
     pub fn relay_url() -> Option<String> {

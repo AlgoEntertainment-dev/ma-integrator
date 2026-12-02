@@ -3,7 +3,6 @@ import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib'
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2'
 import { WebSocketLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import * as iam from 'aws-cdk-lib/aws-iam'
-import type * as kms from 'aws-cdk-lib/aws-kms'
 import type { Construct } from 'constructs'
 import { lambdaFunction, table, type Names } from './common.ts'
 
@@ -14,9 +13,6 @@ export interface RelayStackProps extends StackProps {
   appDisplayName: string
   /** スマホ版のアプリの識別子（APNs の宛先の名前。SSM に登録があれば、そちらを使う） */
   mobileIdentifier: string
-  requireLicense: boolean
-  /** ライセンスの札の署名の鍵（公開鍵を読むだけ） */
-  licenseKey: kms.IKey
 }
 
 export class RelayStack extends Stack {
@@ -40,14 +36,10 @@ export class RelayStack extends Stack {
         APP_DISPLAY_NAME: props.appDisplayName,
         PARAM_PREFIX: names.parameters,
         APNS_BUNDLE_ID: props.mobileIdentifier,
-        REQUIRE_LICENSE: String(props.requireLicense),
-        LICENSE_KMS_KEY_ID: props.licenseKey.keyArn,
       },
     })
     // 表でできるのは、1件ずつの読み書きと、1つのエンジンの端末の接続を並べること（Query）だけ
     relayTable.grant(handler, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:Query')
-    // 札を確かめるための公開鍵を、読むだけ（署名は、できない）
-    props.licenseKey.grant(handler, 'kms:GetPublicKey')
     // 通知の鍵（持ち主が、SSM に登録する）
     handler.addToRolePolicy(
       new iam.PolicyStatement({

@@ -24,7 +24,6 @@ export function createDynamoRelayStores(doc: DynamoDBDocumentClient, table: stri
   const toEngine = (item: Item): EngineRecord => ({
     engineId: String(item.engineId),
     secretHash: String(item.secretHash),
-    licenseId: typeof item.licenseId === 'string' ? item.licenseId : null,
     connectionId: typeof item.connectionId === 'string' ? item.connectionId : null,
     devices: Array.isArray(item.devices) ? item.devices.map(String) : [],
     pairing: item.pairing === true,
@@ -72,10 +71,11 @@ export function createDynamoRelayStores(doc: DynamoDBDocumentClient, table: stri
           new UpdateCommand({
             TableName: table,
             Key: engineKey(engineId),
-            UpdateExpression: 'SET connectionId = :connection, devices = :devices, pairing = :pairing, licenseId = :license, #ttl = :ttl',
+            // licenseId は、ライセンスがあったころの控え。残っていたら、ここで消す
+            UpdateExpression: 'SET connectionId = :connection, devices = :devices, pairing = :pairing, #ttl = :ttl REMOVE licenseId',
             ConditionExpression: 'attribute_exists(pk)',
             ExpressionAttributeNames: { '#ttl': 'ttl' },
-            ExpressionAttributeValues: { ':connection': hello.connectionId, ':devices': hello.devices, ':pairing': hello.pairing, ':license': hello.licenseId, ':ttl': now + ENGINE_LIFE },
+            ExpressionAttributeValues: { ':connection': hello.connectionId, ':devices': hello.devices, ':pairing': hello.pairing, ':ttl': now + ENGINE_LIFE },
             ReturnValues: 'UPDATED_OLD',
           }),
         )

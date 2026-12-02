@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "運営のサーバー（中継・通知・ライセンス）。AWS のサーバーレスで動かす",
+  "description": "運営のサーバー（中継・通知）。AWS のサーバーレスで動かす",
   "engines": {
     "node": ">=22.18"
   },
@@ -13,13 +13,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "synth": "cdk synth --quiet",
-    "diff": "cdk diff",
-    "public-key": "node dev/public-key.mjs"
+    "diff": "cdk diff"
   },
   "dependencies": {
     "@aws-sdk/client-apigatewaymanagementapi": "^3.1170.0",
     "@aws-sdk/client-dynamodb": "^3.1170.0",
-    "@aws-sdk/client-kms": "^3.1170.0",
     "@aws-sdk/client-ssm": "^3.1170.0",
     "@aws-sdk/lib-dynamodb": "^3.1170.0"
   },

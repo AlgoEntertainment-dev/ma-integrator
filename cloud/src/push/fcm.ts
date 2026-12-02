@@ -1,7 +1,7 @@
 // FCM（Android への通知）。HTTP v1。サービスアカウントの鍵で JWT を作り、それを、送るための合い札（アクセストークン）に替える。
 // 鍵（サービスアカウントの JSON）は、ここには書かない。動かすときに、設定から渡す。
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto'
-import { fetchCall, type HttpCall } from '../payments/types.ts'
+import { fetchCall, type HttpCall } from '../shared/http.ts'
 import { parseObject, toBase64Url, type Clock } from '../shared/util.ts'
 import type { PushMessage, PushResult, PushSender, PushTarget } from './types.ts'
 

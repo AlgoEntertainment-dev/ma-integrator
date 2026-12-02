@@ -1,6 +1,5 @@
 // 中継の記録と、その置き場所の取り決め（docs/design/cloud-api.md の 1.8）。
 // 置き場所は、メモリ（memory.ts。テストと手元のサーバー）か、DynamoDB（dynamo.ts。本番）。
-import type { PublicKeys } from '../license/token.ts'
 import type { PushTarget } from '../push/types.ts'
 import type { CounterStore } from '../shared/util.ts'
 
@@ -8,8 +7,6 @@ export interface EngineRecord {
   engineId: string
   /** secret の SHA-256（secret そのものは、持たない） */
   secretHash: string
-  /** ライセンスの内部の ID（札が付いていて、正しかったとき） */
-  licenseId: string | null
   /** いまの接続。つないでいなければ null */
   connectionId: string | null
   /** つないでよい端末の ID */
@@ -40,7 +37,6 @@ export interface EngineHello {
   connectionId: string
   devices: string[]
   pairing: boolean
-  licenseId: string | null
 }
 
 export interface RelayStores {
@@ -86,10 +82,6 @@ export interface Sender {
 export interface RelayConfig {
   /** 通知の題名（app.config.json の displayName） */
   appName: string
-  /** ライセンスの札が無いエンジンを、断るか */
-  requireLicense: boolean
-  /** 札を確かめるための公開鍵（kid → 公開鍵） */
-  licenseKeys: PublicKeys
 }
 
 /** 置いておく長さ（秒）。DynamoDB の、自動で消える仕組み（TTL）に使う */

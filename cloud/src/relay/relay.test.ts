@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildToken, createLocalSigner } from '../license/token.ts'
 import type { PushMessage, PushResult, PushSender, PushTarget } from '../push/types.ts'
-import { DAY, sha256Hex, type LogFields, type Logger } from '../shared/util.ts'
+import { sha256Hex, type LogFields, type Logger } from '../shared/util.ts'
 import { createMemoryRelayStores } from './memory.ts'
 import { createRelay, MAX_FRAME_TEXT, MAX_MESSAGE } from './relay.ts'
 import type { RelayConfig, Sender } from './types.ts'
@@ -46,7 +45,7 @@ function setup(options: { config?: Partial<RelayConfig>; push?: (target: PushTar
     push,
     logger,
     clock: () => now,
-    config: { appName: 'テストのアプリ', requireLicense: false, licenseKeys: {}, ...options.config },
+    config: { appName: 'テストのアプリ', ...options.config },
     newSid: () => 'sid' + ++sids,
   })
   const say = (connectionId: string, message: unknown, ip = IP) => relay.message(connectionId, ip, typeof message === 'string' ? message : JSON.stringify(message))
@@ -134,53 +133,15 @@ describe('エンジンの確かめ', () => {
   })
 })
 
-describe('ライセンスが要る設定', () => {
-  const { signer, publicKey, kid } = createLocalSigner()
-  const config = { requireLicense: true, licenseKeys: { [kid]: publicKey } }
-  const token = (t: ReturnType<typeof setup>, fields: Partial<Parameters<typeof buildToken>[1]> = {}, at = t.now()) =>
-    buildToken(signer, { lic: 'lic_test', plan: 'dev', seats: 1, sub: ENGINE, trial: false, paidUntil: at + 30 * DAY, ...fields }, at)
-
-  it('札が無ければ license_required', async () => {
-    const t = setup({ config })
-    await t.hello('E1')
-    expect(t.last('E1')).toEqual({ a: 'error', code: 'license_required' })
-    await t.hello('E2', { license: null })
-    expect(t.last('E2')).toEqual({ a: 'error', code: 'license_required' })
-    // 札の無い人には、エンジンの ID を先取りさせない
-    expect(t.stores.data.engines.size).toBe(0)
-  })
-
-  it('正しい札なら受け付けて、ライセンスの内部の ID を控える', async () => {
-    const t = setup({ config })
-    await t.hello('E1', { license: await token(t) })
-    expect(t.last('E1')).toEqual({ a: 'ready' })
-    expect(t.stores.data.engines.get(ENGINE)!.licenseId).toBe('lic_test')
-  })
-
-  it('でたらめ・期限切れ・ほかの端末の札・ほかの鍵の札・書き換えた札は license_invalid', async () => {
-    const t = setup({ config })
-    const good = await token(t)
-    const [body, signature] = good.split('.')
-    const other = createLocalSigner()
-    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url').toString()), sub: ENGINE, plan: 'team' })).toString('base64url')
-    const cases = [
-      'でたらめ',
-      await token(t, {}, t.now() - 20 * DAY),
-      await token(t, { sub: id(99) }),
-      await buildToken(other.signer, { lic: 'lic_x', plan: 'dev', seats: 1, sub: ENGINE, trial: false, paidUntil: t.now() + DAY }, t.now()),
-      forged + '.' + signature,
-    ]
-    for (const [index, license] of cases.entries()) {
-      await t.hello('X' + index, { license })
-      expect(t.last('X' + index)).toEqual({ a: 'error', code: 'license_invalid' })
-      expect(t.closed).toContain('X' + index)
-    }
-  })
-
-  it('ライセンスが要らない設定では、札が無くても受け付ける', async () => {
+describe('ライセンス', () => {
+  it('ライセンスは無い。前の版のアプリが送ってくる license は、見ずに受け付ける', async () => {
     const t = setup()
-    await t.hello('E1', { license: null })
-    expect(t.last('E1')).toEqual({ a: 'ready' })
+    for (const [index, license] of ['でたらめ', 'a.b', null, 123].entries()) {
+      await t.hello('E' + index, { license })
+      expect(t.last('E' + index)).toEqual({ a: 'ready' })
+    }
+    // 控えにも、ライセンスのことは残さない
+    expect(Object.keys(t.stores.data.engines.get(ENGINE)!)).not.toContain('licenseId')
   })
 })
 
@@ -468,15 +429,14 @@ describe('通知', () => {
 })
 
 describe('記録（ログ）', () => {
-  it('枠の中身・secret・札・通知の宛先・IP アドレスは、記録に出ない', async () => {
-    const { signer, publicKey, kid } = createLocalSigner()
-    const t = setup({ config: { requireLicense: true, licenseKeys: { [kid]: publicKey } } })
-    const license = await buildToken(signer, { lic: 'lic_log', plan: 'team', seats: 3, sub: ENGINE, trial: false, paidUntil: t.now() + DAY }, t.now())
+  it('枠の中身・secret・前の版の license・通知の宛先・IP アドレスは、記録に出ない', async () => {
+    const t = setup()
+    const license = 'old.license.token'
     const frame = 'RnJhbWVPZlNlY3JldENoYXQ='
     const pushToken = 'cd'.repeat(32)
     await t.hello('E1', { license })
     await t.hello('X1', { license, secret: 'wrong_' + 'w'.repeat(40) })
-    await t.hello('X2', { license: 'bad.token' })
+    await t.hello('X2', { license: 'bad.token', pairing: 'x' })
     await t.join('D1')
     await t.join('D2', id(5))
     await t.say('D1', { a: 'frame', d: frame })
@@ -489,7 +449,7 @@ describe('記録（ログ）', () => {
     await t.relay.disconnect('E1')
     const text = JSON.stringify(t.logs)
     expect(t.logs.length).toBeGreaterThan(8)
-    for (const secret of [SECRET, 'wrong_', license, license.split('.')[1], 'bad.token', frame, pushToken, IP, sha256Hex(SECRET)]) expect(text).not.toContain(secret)
+    for (const secret of [SECRET, 'wrong_', license, 'bad.token', frame, pushToken, IP, sha256Hex(SECRET)]) expect(text).not.toContain(secret)
     // 出てよいのは、接続の ID・エンジンの ID・端末の ID・エラーの種類・数だけ
     const allowed = new Set(['connectionId', 'engineId', 'deviceId', 'code', 'replaced', 'provider', 'kind', 'asked', 'sent', 'skipped', 'invalid', 'failed'])
     for (const log of t.logs) for (const key of Object.keys(log.fields ?? {})) expect(allowed.has(key)).toBe(true)

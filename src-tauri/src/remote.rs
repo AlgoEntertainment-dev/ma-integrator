@@ -42,11 +42,6 @@ pub struct RemoteState {
     watcher: Mutex<maic_core::notices::NoticeWatcher>,
 }
 
-/// この PC のエンジンの ID（公開鍵から作った、短い名前）。ライセンスの「端末の識別子」にも使う
-pub fn engine_id(data_root: &Path) -> Result<String, String> {
-    Ok(fingerprint(&local_keys(data_root, "link-engine-key")?.public))
-}
-
 fn local_keys(data_root: &Path, name: &str) -> Result<Keypair, String> {
     let text = keys::local_secret(data_root, name, true, || Ok(Keypair::generate()?.to_text()))?;
     Keypair::from_text(&text)
@@ -133,7 +128,7 @@ impl RemoteState {
     }
 
     /// 中継につなぎに行く。つなぐのは、組み合わせたスマホがあるか、組み合わせの受け付けを開いているあいだだけ
-    pub fn start_relay(&self, license: Arc<maic_core::license::Licensing>) {
+    pub fn start_relay(&self) {
         let (Some(url), Some(mut notices)) = (app::relay_url(), self.notices_rx.lock().unwrap().take()) else {
             return;
         };
@@ -145,13 +140,11 @@ impl RemoteState {
             };
             let mut wait = Duration::from_secs(1);
             loop {
-                // スマホからの遠隔操作は、開発者向けのプランから（出し分けをする設定のときだけ、確かめる）
-                if (hub.devices.list().is_empty() && !hub.pairing.is_open()) || !license.allows(maic_core::license::Feature::Remote) {
+                if hub.devices.list().is_empty() && !hub.pairing.is_open() {
                     tokio::time::sleep(Duration::from_secs(2)).await;
                     continue;
                 }
-                // 札は、つなぐたびに、いまのものを見せる（取り直したあとの札を使うため）
-                let engine = RelayEngine { url: url.clone(), engine_id: fingerprint(&hub.keys.public), secret: secret.clone(), license: license.token() };
+                let engine = RelayEngine { url: url.clone(), engine_id: fingerprint(&hub.keys.public), secret: secret.clone() };
                 let started = std::time::Instant::now();
                 let _ = transport::relay_serve(&engine, hub.clone(), &mut notices).await;
                 wait = if started.elapsed() > Duration::from_secs(60) { Duration::from_secs(1) } else { (wait * 2).min(Duration::from_secs(60)) };
@@ -248,7 +241,6 @@ pub fn host_status(window: tauri::WebviewWindow, app: AppHandle) -> Result<HostS
 #[tauri::command]
 pub fn host_pairing_open(window: tauri::WebviewWindow, app: AppHandle) -> Result<Value, String> {
     crate::require_main(&window)?;
-    app.state::<crate::AppState>().license.require(maic_core::license::Feature::Remote)?;
     let state = state(&app)?;
     let relay = app::relay_url().ok_or("pairing_no_address")?;
     let code = state.hub.open_pairing(app::DISPLAY_NAME, Vec::new(), Some(relay), PAIRING_TTL, None)?;

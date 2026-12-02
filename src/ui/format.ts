@@ -30,7 +30,7 @@ export function cardError(raw: string | undefined): string {
 export function fmtError(raw: string | undefined): string {
   const msg = raw ?? ''
   if (msg === 'missing_api_key') return t.errors.missing_api_key
-  for (const code of ['keys_locked', 'desktop_only', 'endpoint_not_allowed', 'header_not_allowed', 'plan_required'] as const) {
+  for (const code of ['keys_locked', 'desktop_only', 'endpoint_not_allowed', 'header_not_allowed'] as const) {
     if (msg === code || msg.endsWith(`: ${code}`) || msg.startsWith(`${code}:`)) return t.errors[code]
   }
   if (msg.startsWith('provider_not_configured')) return t.errors.provider_not_configured

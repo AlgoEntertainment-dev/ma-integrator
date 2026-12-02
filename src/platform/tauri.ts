@@ -4,7 +4,6 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import type { Core } from '../app/core'
-import type { LicenseApi, LicenseStatus, PlanList } from '../app/license'
 import type {
   AgentAdminApi,
   AgentInfo,
@@ -564,18 +563,4 @@ export const tauriTransport: Transport = {
       for (const l of coreListeners) l(e.payload)
     })
   },
-}
-
-/** ライセンス（この PC のプラン）。番号は、Rust 側だけが持つ。ここに戻ってくるのは、プランの状態と、番号の末尾4文字だけ */
-export const tauriLicense: LicenseApi = {
-  status: () => invoke<LicenseStatus>('license_status'),
-  activate: (key) => invoke<LicenseStatus>('license_activate', { key }),
-  trial: (email) => invoke<LicenseStatus>('license_trial', { email }),
-  refresh: () => invoke<LicenseStatus>('license_refresh'),
-  checkout: (plan, seats, email) => invoke<LicenseStatus>('license_checkout', { plan, seats, email: email ?? null }),
-  claim: () => invoke<LicenseStatus>('license_claim'),
-  cancelCheckout: () => invoke<LicenseStatus>('license_cancel_checkout'),
-  portal: () => invoke<void>('license_portal'),
-  deactivate: () => invoke<LicenseStatus>('license_deactivate'),
-  plans: () => invoke<PlanList>('license_plans'),
 }

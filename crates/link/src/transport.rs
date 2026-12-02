@@ -165,8 +165,6 @@ pub struct RelayEngine {
     pub engine_id: String,
     /// このエンジンだけが知っている文字列（初めてつないだときに、中継が控える。なりすましを防ぐ）
     pub secret: String,
-    /// 署名つきのライセンスの札（中継が、ライセンスを求める設定のとき）
-    pub license: Option<String>,
 }
 
 /// スマホへの通知の頼み（どの端末に、どの種類の知らせを）。文面は、中継が決まった文を作る
@@ -183,7 +181,7 @@ pub async fn relay_serve(config: &RelayEngine, hub: Arc<Hub>, notices: &mut mpsc
     let (mut sink, mut stream) = ws.split();
     let allowed = |hub: &Hub| -> (Vec<String>, bool) { (hub.devices.list().into_iter().map(|d| d.id).collect(), hub.pairing.is_open()) };
     let (mut devices, mut pairing) = allowed(&hub);
-    let hello = json!({ "a": "engine_hello", "engine": config.engine_id, "secret": config.secret, "license": config.license, "devices": devices, "pairing": pairing });
+    let hello = json!({ "a": "engine_hello", "engine": config.engine_id, "secret": config.secret, "devices": devices, "pairing": pairing });
     sink.send(Message::text(hello.to_string())).await.map_err(|_| ERR_CONNECT)?;
     loop {
         let answer = tokio::time::timeout(Duration::from_secs(15), stream.next()).await.map_err(|_| ERR_CONNECT)?;
@@ -426,7 +424,7 @@ mod tests {
 
     /// 中継を通して、エンジンを動かし続ける（切れたら、つなぎ直す）
     fn run_engine(url: &str, hub: Arc<Hub>, secret: &str) -> mpsc::Sender<Notice> {
-        let config = RelayEngine { url: url.to_string(), engine_id: crate::noise::fingerprint(&hub.keys.public), secret: secret.to_string(), license: None };
+        let config = RelayEngine { url: url.to_string(), engine_id: crate::noise::fingerprint(&hub.keys.public), secret: secret.to_string() };
         let (notices_tx, mut notices) = mpsc::channel(8);
         tokio::spawn(async move {
             loop {
@@ -515,7 +513,7 @@ mod tests {
         let hub = hub();
         let engine_id = crate::noise::fingerprint(&hub.keys.public);
         let (_tx, mut notices) = mpsc::channel(1);
-        let real = RelayEngine { url: url.clone(), engine_id: engine_id.clone(), secret: "the-real-secret".into(), license: None };
+        let real = RelayEngine { url: url.clone(), engine_id: engine_id.clone(), secret: "the-real-secret".into() };
         let serving = hub.clone();
         tokio::spawn(async move {
             let (_keep, mut own) = mpsc::channel(1);
@@ -523,7 +521,7 @@ mod tests {
         });
         tokio::time::sleep(Duration::from_millis(300)).await;
         // 同じ ID を名乗っても、最初に控えた secret と違えば、中継が断る
-        let fake = RelayEngine { url, engine_id, secret: "guess".into(), license: None };
+        let fake = RelayEngine { url, engine_id, secret: "guess".into() };
         assert_eq!(relay_serve(&fake, hub, &mut notices).await.unwrap_err(), format!("{ERR_RELAY}: bad_secret"));
     }
 }

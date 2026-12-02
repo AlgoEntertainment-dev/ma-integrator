@@ -24,7 +24,6 @@ pub const ERR_UNKNOWN_OP: &str = "not_allowed";
 pub const ERR_CHECK_UNAVAILABLE: &str = "check_unavailable";
 pub const ERR_CHECK_NO_BROWSER: &str = "check_no_browser";
 pub const ERR_CHECK_BROWSER: &str = "check_browser_failed";
-pub const ERR_CHECK_PLAN: &str = "check_plan";
 pub const ERR_CHECK_GONE: &str = "check_gone";
 pub const ERR_CHECK_SEAT: &str = "check_seat";
 /// 0.5.6：ブラウザの道具の設定が、確かめ用の写しを立てられない形
@@ -158,8 +157,6 @@ pub struct Host {
     pub workspace_commands: Mutex<HashMap<String, WorkspaceCommands>>,
     /// 外への通信をしない（自動テスト用。本物のサービスを呼ばないため）
     offline: std::sync::atomic::AtomicBool,
-    /// ライセンス（プランごとの出し分け）。入れていなければ、何も止めない
-    pub license: std::sync::OnceLock<Arc<crate::license::Licensing>>,
     /// Claude Code・Codex CLI も、API キー（環境変数）で動かす（サーバー版の設定で決める。比較検証で、費用を正しく出すため）
     pub agent_api_keys: std::sync::atomic::AtomicBool,
     /// エージェントの中の下請け（サブエージェント）を、使わせるか。None は、そのツールの既定のまま
@@ -232,7 +229,6 @@ impl Host {
             workspace_commands: Mutex::new(agents::load_commands(&data_root)),
             cancels: Mutex::new(HashMap::new()),
             offline: std::sync::atomic::AtomicBool::new(false),
-            license: std::sync::OnceLock::new(),
             agent_api_keys: std::sync::atomic::AtomicBool::new(false),
             agent_subagents: Mutex::new(None),
             agent_google_app_key: std::sync::atomic::AtomicBool::new(false),
@@ -681,11 +677,6 @@ impl Host {
     /// 1つの作業を、登録したエージェントにさせる（終わるまで戻らない。別のスレッドで呼ぶこと）。
     /// 渡せるのは「どの作業を、どのエージェントで、どんな指示で」だけ。コマンド行は、ここで決まった形に組み立てる
     pub fn agent_run(&self, conv_id: &str, request: &AgentRequest, mut on_line: impl FnMut(&str)) -> Result<agents::AgentOutcome, String> {
-        // エージェントの指揮は、開発者向けのプランから（出し分けをする設定のときだけ、確かめる）。
-        // 取り込む・残す・捨てる・片付けるは、止めない（期限が切れても、前の成果を扱えるように）
-        if let Some(license) = self.license.get() {
-            license.require(crate::license::Feature::Agents)?;
-        }
         let workspace = self.workspace_of(conv_id).ok_or(workspace::ERR_NO_WORKSPACE)?;
         let agent = self.agents.lock().unwrap().iter().find(|a| a.kind == request.agent).cloned().ok_or(agents::ERR_NOT_REGISTERED)?;
         // agy は、自分で新しい版に入れ替わる。作業の直前に版を読み直して、画面の表示と、見張りの記録を合わせる（0.5.4）
@@ -814,11 +805,6 @@ impl Host {
         if !agents::relay_supported(agent.kind) {
             return (None, Some("このエージェントには、MCP を渡せません（その回だけ渡す方法が、公式に確かめられないため）".into()));
         }
-        if let Some(license) = self.license.get() {
-            if license.require(crate::license::Feature::Mcp).is_err() {
-                return (None, Some("いまのプランでは、MCP を使えません".into()));
-            }
-        }
         // 0.6.4（C）：エンジン（Blender・Godot）の MCP は、人がその作業でエンジンを許したときだけ見せる
         let servers: Vec<String> = relay
             .servers()
@@ -848,8 +834,7 @@ impl Host {
             _ => None,
         };
         // 0.6.9（A）：アプリの生成の道具（承認した数と額まで。キーは Rust の中だけ。できたものは、作業用のコピーの assets/）。
-        // WSL の中のコピーには、まだ置けないので渡さない。画像は、プランで画像を使えるときだけ
-        let images_ok = self.license.get().is_none_or(|l| l.require(crate::license::Feature::Images).is_ok());
+        // WSL の中のコピーには、まだ置けないので渡さない
         let gen = request
             .access
             .gen
@@ -860,7 +845,6 @@ impl Host {
                     .tools
                     .iter()
                     .filter(|t| t.max_count > 0 && t.unit_usd.is_finite() && t.unit_usd >= 0.0 && crate::gen::service(&t.service).is_some() && crate::gen::valid_model(&t.model))
-                    .filter(|t| t.kind != "image" || images_ok)
                     .take(4)
                     .cloned()
                     .collect(),
@@ -1090,11 +1074,6 @@ impl Host {
     /// 利用者が足したブラウザの道具は、つなぎ直さない（ほかの会話の作業者が、同じときに使っていることがある）。
     /// 計画の承認が、作ったものを開くときの同意の代わり（承認の画面に「確認で、できたものをブラウザで開いて確かめます」と出す）
     pub fn check_start(&self, conv_id: &str, run_id: &str, task_id: &str) -> Result<CheckView, String> {
-        if let Some(license) = self.license.get() {
-            if license.require(crate::license::Feature::Mcp).is_err() {
-                return Err(ERR_CHECK_PLAN.into());
-            }
-        }
         let relay = self.mcp_relay.get().ok_or(ERR_CHECK_UNAVAILABLE)?;
         if agents::elevated() {
             return Err(agents::ERR_ADMIN.into());
@@ -1762,14 +1741,6 @@ mod tests {
         host.set_workspace("c1", Some(host.data_root().to_path_buf())).unwrap();
         assert_eq!(host.call("agent_run", request.clone(), |_| {}).await.unwrap_err(), agents::ERR_NOT_REGISTERED);
 
-        // プランごとの出し分けをする設定で、ライセンスが無い（無料）：エージェントは、起動の前に断る。
-        // 取り込む・残す・捨てる・片付けるは、止めない（期限が切れても、前の成果を扱えるように）
-        let (_, key) = crate::license::testing::signer();
-        let license = Arc::new(crate::license::Licensing::with(host.data_root(), "0123456789abcdef0123456789abcdef", "https://license.example.com", vec![key], true, false));
-        let _ = host.license.set(license);
-        assert_eq!(host.call("agent_run", request, |_| {}).await.unwrap_err(), crate::license::ERR_PLAN);
-        let kept = host.call("agent_cleanup", json!({ "convId": "c1", "runId": "r1", "keepBranches": true }), |_| {}).await;
-        assert_ne!(kept.err().as_deref(), Some(crate::license::ERR_PLAN));
         assert_eq!(host.set_workspace("../x", None).unwrap_err(), "invalid_id");
     }
 }

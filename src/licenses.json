@@ -723,11 +723,6 @@
    "license": "MIT OR Apache-2.0"
   },
   {
-   "name": "base64ct",
-   "version": "1.8.3",
-   "license": "Apache-2.0 OR MIT"
-  },
-  {
    "name": "bit-set",
    "version": "0.11.1",
    "license": "Apache-2.0 OR MIT"
@@ -913,11 +908,6 @@
    "license": "Apache-2.0 OR MIT"
   },
   {
-   "name": "const-oid",
-   "version": "0.9.6",
-   "license": "Apache-2.0 OR MIT"
-  },
-  {
    "name": "constant_time_eq",
    "version": "0.6.1",
    "license": "CC0-1.0 OR MIT-0 OR Apache-2.0"
@@ -1048,11 +1038,6 @@
    "license": "MIT OR Apache-2.0"
   },
   {
-   "name": "der",
-   "version": "0.7.10",
-   "license": "Apache-2.0 OR MIT"
-  },
-  {
    "name": "deranged",
    "version": "0.5.9",
    "license": "MIT OR Apache-2.0"
@@ -1141,16 +1126,6 @@
    "name": "dyn-clone",
    "version": "1.0.20",
    "license": "MIT OR Apache-2.0"
-  },
-  {
-   "name": "ed25519",
-   "version": "2.2.3",
-   "license": "Apache-2.0 OR MIT"
-  },
-  {
-   "name": "ed25519-dalek",
-   "version": "2.2.0",
-   "license": "BSD-3-Clause"
   },
   {
    "name": "embed_plist",
@@ -2103,11 +2078,6 @@
    "license": "MIT OR Apache-2.0"
   },
   {
-   "name": "pkcs8",
-   "version": "0.10.2",
-   "license": "Apache-2.0 OR MIT"
-  },
-  {
    "name": "pkg-config",
    "version": "0.3.34",
    "license": "MIT OR Apache-2.0"
@@ -2593,11 +2563,6 @@
    "license": "MIT OR Apache-2.0"
   },
   {
-   "name": "signature",
-   "version": "2.2.0",
-   "license": "Apache-2.0 OR MIT"
-  },
-  {
    "name": "simd_cesu8",
    "version": "1.2.0",
    "license": "Apache-2.0 OR MIT"
@@ -2651,11 +2616,6 @@
    "name": "soup3-sys",
    "version": "0.5.0",
    "license": "MIT"
-  },
-  {
-   "name": "spki",
-   "version": "0.7.3",
-   "license": "Apache-2.0 OR MIT"
   },
   {
    "name": "stable_deref_trait",

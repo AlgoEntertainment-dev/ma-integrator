@@ -24,14 +24,14 @@ export function createMemoryRelayStores(): MemoryRelayStores {
     engines: {
       get: async (engineId) => copy(engines.get(engineId)),
       async claim(engineId, secretHash) {
-        if (!engines.has(engineId)) engines.set(engineId, { engineId, secretHash, licenseId: null, connectionId: null, devices: [], pairing: false })
+        if (!engines.has(engineId)) engines.set(engineId, { engineId, secretHash, connectionId: null, devices: [], pairing: false })
         return structuredClone(engines.get(engineId)!)
       },
       async attach(engineId, hello: EngineHello) {
         const engine = engines.get(engineId)
         if (!engine) return null
         const previous = engine.connectionId
-        Object.assign(engine, { connectionId: hello.connectionId, devices: [...hello.devices], pairing: hello.pairing, licenseId: hello.licenseId })
+        Object.assign(engine, { connectionId: hello.connectionId, devices: [...hello.devices], pairing: hello.pairing })
         return previous
       },
       async allow(engineId, devices, pairing) {

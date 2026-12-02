@@ -3,7 +3,6 @@
 // ここは、決まりだけ。保存・送信・通知・時刻は、外から渡す（AWS の SDK は、ここでは使わない）。
 // 記録（ログ）に出すのは、接続の ID・エンジンの ID・端末の ID・エラーの種類だけ。
 import { randomBytes } from 'node:crypto'
-import { verifyToken } from '../license/token.ts'
 import { isNotifyKind, NOTIFY_TEXT, type PushSender, type PushTarget } from '../push/types.ts'
 import { countNow, countUp, parseObject, rateKey, sameText, sha256Hex, type Clock, type Logger } from '../shared/util.ts'
 import type { ConnectionRecord, RelayConfig, RelayStores, Sender } from './types.ts'
@@ -101,20 +100,13 @@ export function createRelay(deps: RelayDeps) {
     const pairing = message.pairing
     if (!engineId || !isSecret(secret) || !isIdList(devices, MAX_ALLOWED_DEVICES) || typeof pairing !== 'boolean') return failed('bad_request')
 
-    // ライセンス。札は、署名が正しく・期限内で・sub がこのエンジンの ID と同じ、のときだけ正しい
-    // （secret を控える前に確かめる。札の無い人に、エンジンの ID を先取りさせないため）
-    const token = typeof message.license === 'string' ? message.license : null
-    if (config.requireLicense && !token) return failed('license_required')
-    const payload = token ? verifyToken(token, config.licenseKeys, now) : null
-    const licensed = payload !== null && payload.sub === engineId
-    if (config.requireLicense && !licensed) return failed('license_invalid')
-
+    // ライセンスは無い（アプリは、だれでも無料で使える）。前の版のアプリが license を送ってきても、見ずに捨てる
     // 初めて見るエンジンなら、secret の SHA-256 を控える。2回目からは、同じ secret でなければ断る
     const secretHash = sha256Hex(secret)
     const engine = await stores.engines.claim(engineId, secretHash, now)
     if (!sameText(engine.secretHash, secretHash)) return failed('bad_secret')
 
-    const previous = await stores.engines.attach(engineId, { connectionId, devices, pairing, licenseId: licensed ? payload.lic : null }, now)
+    const previous = await stores.engines.attach(engineId, { connectionId, devices, pairing }, now)
     await stores.connections.put({ connectionId, role: 'engine', engineId, deviceId: null, sid: null, peer: null }, now)
     // 同じエンジンが、つなぎ直してきた：前の接続と、そこにつながっていた端末を切る（端末は、つなぎ直す）
     await dropAllSessions(engineId)

@@ -384,7 +384,7 @@ mod tests {
         let (url, _relay) = crate::testrelay::start().await;
         let fake = Arc::new(Fake { events: broadcast::channel(16).0, commands: Mutex::new(Vec::new()) });
         let hub = Hub::new(Keypair::generate().unwrap(), Devices::in_memory(), fake.clone());
-        let engine = crate::transport::RelayEngine { url: url.clone(), engine_id: fingerprint(&hub.keys.public), secret: "s".into(), license: None };
+        let engine = crate::transport::RelayEngine { url: url.clone(), engine_id: fingerprint(&hub.keys.public), secret: "s".into() };
         let serving = hub.clone();
         tokio::spawn(async move {
             let (_keep, mut notices) = mpsc::channel(1);
@@ -426,7 +426,7 @@ mod tests {
         };
         let fake = Arc::new(Fake { events: broadcast::channel(16).0, commands: Mutex::new(Vec::new()) });
         let hub = Hub::new(Keypair::generate().unwrap(), Devices::in_memory(), fake.clone());
-        let engine = crate::transport::RelayEngine { url: url.clone(), engine_id: fingerprint(&hub.keys.public), secret: crate::noise::random_secret().unwrap(), license: None };
+        let engine = crate::transport::RelayEngine { url: url.clone(), engine_id: fingerprint(&hub.keys.public), secret: crate::noise::random_secret().unwrap() };
         let serving = hub.clone();
         let (notices_tx, mut notices) = mpsc::channel(4);
         tokio::spawn(async move {

@@ -2,7 +2,7 @@ import { setCustomProviders } from '../providers'
 import { create } from 'zustand'
 
 /** 0.6.31：設定の画面の項目（左の一覧） */
-export type SettingsPage = 'general' | 'plan' | 'keys' | 'agents' | 'tools' | 'mcp' | 'media' | 'limits' | 'data' | 'license' | 'about'
+export type SettingsPage = 'general' | 'plan' | 'keys' | 'agents' | 'tools' | 'mcp' | 'media' | 'limits' | 'data' | 'about'
 import type { AgentKind, CliStatus, ModeConfig, NoteSection, Plan, RecoveryChoice, Seat, UnverifiedDecision } from '../engine'
 import type { AttachmentRef } from '../engine'
 import { AGENT_VIEWS, IMAGE_VIEWS, keepRecent } from './viewCache'

@@ -16,19 +16,7 @@ fn main() {
         let value = json.get(key).and_then(|v| v.as_str()).unwrap_or_else(|| panic!("app.config.json に {key} がありません"));
         println!("cargo:rustc-env={name}={value}");
     }
-    // 運営のサーバーの宛先（中継・ライセンス）と、ライセンスの札を確かめる公開鍵。決まっていなければ、空のまま（その機能は、使えない）
-    for (key, name) in [("relayUrl", "MAIC_RELAY_URL"), ("licenseUrl", "MAIC_LICENSE_URL")] {
-        let value = json.get(key).and_then(|v| v.as_str()).unwrap_or_default();
-        println!("cargo:rustc-env={name}={value}");
-    }
-    let keys = json.get("licenseKeys").map(|v| v.to_string()).unwrap_or_else(|| "[]".into());
-    println!("cargo:rustc-env=MAIC_LICENSE_KEYS={keys}");
-    let enforced = json.get("licenseEnforced").and_then(|v| v.as_bool()).unwrap_or(false);
-    println!("cargo:rustc-env=MAIC_LICENSE_ENFORCED={enforced}");
-    // 新しい機能（MCP・記憶・文書と表・画像）の、要るプラン。書いていなければ、無料
-    for (key, name) in [("mcp", "MAIC_PLAN_MCP"), ("memory", "MAIC_PLAN_MEMORY"), ("docs", "MAIC_PLAN_DOCS"), ("images", "MAIC_PLAN_IMAGES")] {
-        let value = json.get("featurePlans").and_then(|p| p.get(key)).and_then(|v| v.as_str()).unwrap_or("free");
-        assert!(matches!(value, "free" | "dev" | "team"), "app.config.json の featurePlans.{key} は、free・dev・team のどれかにしてください");
-        println!("cargo:rustc-env={name}={value}");
-    }
+    // 運営の中継の宛先。決まっていなければ、空のまま（中継を通す機能は、使えない）
+    let relay = json.get("relayUrl").and_then(|v| v.as_str()).unwrap_or_default();
+    println!("cargo:rustc-env=MAIC_RELAY_URL={relay}");
 }

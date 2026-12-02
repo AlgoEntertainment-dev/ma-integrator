@@ -78,15 +78,15 @@ npm か Rust の更新では、使っている部品の版が変わるので、O
 | Secrets | `APPLE_DEVELOPMENT_TEAM` | Apple Developer のチームID（10文字） |
 | Secrets | `APPLE_API_ISSUER`・`APPLE_API_KEY`・`APPLE_API_KEY_P8` | Mac 版と同じもの |
 
-## 5. 運営のサーバー（中継・ライセンス）を置くとき（手順は `docs/setup/aws-cloud.md`）
+## 5. 運営のサーバー（中継・通知）を置くとき（手順は `docs/setup/aws-cloud.md`）
 
 | 種類 | 名前 | 値の取り方 |
 |---|---|---|
 | Variables | `CLOUD_DEPLOY_ROLE_ARN` | 配置用のロールのスタックの出力 `DeployRoleArn` |
 | Variables | `CLOUD_AWS_REGION` | 置くリージョン（例：`ap-northeast-1`） |
-| Variables | `CLOUD_REQUIRE_LICENSE`・`CLOUD_PADDLE_ENV`・`CLOUD_PLAN_PRICES` | 無くてもよい（手順書のとおり） |
 
-- 通知（Apple・Google）と支払い（Paddle）の秘密の値は、GitHub には登録しない。AWS の SSM Parameter Store に、直接入れる。
+- 通知（Apple・Google）の秘密の値は、GitHub には登録しない。AWS の SSM Parameter Store に、直接入れる。
+- 0.6.53 から、ライセンスと支払いの仕組みは無い。前の版で登録した、ライセンスと支払いのための Variables は、要らない（消してよい）。
 - `cloud-deploy` は、手で動かしたときだけ動く。
 
 ## 6. やる順番

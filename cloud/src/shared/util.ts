@@ -1,12 +1,10 @@
-// 中継とライセンスの両方で使う、小さな道具。Node の標準機能だけを使う。
+// 中継と通知で使う、小さな道具。Node の標準機能だけを使う。
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 /** いまの時刻（秒）を返すもの。テストでは、好きな時刻を返すものに差し替える */
 export type Clock = () => number
 
 export const systemClock: Clock = () => Math.floor(Date.now() / 1000)
-
-export const DAY = 86400
 
 /** 記録（ログ）に出してよい項目。ID・エラーの種類・数だけ。枠の中身、秘密、番号、宛先は、入れない */
 export type LogFields = Record<string, string | number | boolean | null | undefined>
@@ -25,8 +23,6 @@ export const consoleLogger: Logger = {
 export const sha256Hex = (data: string | Uint8Array): string => createHash('sha256').update(data).digest('hex')
 
 export const toBase64Url = (data: string | Uint8Array): string => Buffer.from(data).toString('base64url')
-
-export const fromBase64Url = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, 'base64url'))
 
 /** 2つの文字列が同じかを、時間の差が出ない比べ方で確かめる（1文字ずつ当てていく攻撃を防ぐ） */
 export function sameText(a: string, b: string): boolean {

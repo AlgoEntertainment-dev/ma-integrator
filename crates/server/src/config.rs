@@ -34,8 +34,9 @@ pub struct Config {
     /// チームで使う（メンバーと権限を使う）。既定は、1人で使う
     #[serde(default)]
     pub team: bool,
-    /// ライセンスの番号。環境変数 MAIC_LICENSE_KEY でも渡せる（そちらが先）
+    /// 前の版のライセンスの番号。0.6.53 から使わない（ライセンスの仕組みを外した）。前の設定ファイルを読めるように、受け取るだけ
     #[serde(default)]
+    #[allow(dead_code)]
     pub license_key: Option<String>,
 }
 

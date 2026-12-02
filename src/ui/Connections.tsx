@@ -97,7 +97,6 @@ export function linkErrorKind(error: string): keyof typeof t.connections.errors 
   if (error.includes('pairing_')) return 'pairing'
   if (error.includes('offline')) return 'engine_offline'
   if (error.includes('link_crypto_failed')) return 'wrong_engine'
-  if (error.includes('license')) return 'license'
   if (error.includes('busy') || error.includes('rate_limited')) return 'busy'
   return 'unreachable'
 }

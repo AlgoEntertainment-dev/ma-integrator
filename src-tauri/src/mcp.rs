@@ -8,7 +8,6 @@
 use std::sync::Arc;
 
 use maic_core::keys::OsStore;
-use maic_core::license::Feature;
 use maic_core::mcp::{Hub, NewServer, ServerView};
 use serde::Serialize;
 use serde_json::Value;
@@ -38,17 +37,12 @@ pub fn start(hub: Arc<Hub>) {
 }
 
 fn hub(state: &State<'_, AppState>) -> Result<Arc<Hub>, String> {
-    // プランで使えない設定のときは、ここで断る（最初は、無料で使える）
-    state.license.require(Feature::Mcp)?;
     Ok(state.mcp.clone())
 }
 
 /// サーバーの様子（どの窓からでも読める。鍵・トークンは、入っていない）
 #[tauri::command]
 pub fn mcp_list(state: State<'_, AppState>) -> Vec<ServerView> {
-    if state.license.require(Feature::Mcp).is_err() {
-        return Vec::new();
-    }
     state.mcp.views()
 }
 

@@ -10,7 +10,6 @@
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
-use maic_core::license::{Feature, Licensing};
 use maic_core::remote_ops::{self, conv_id};
 use maic_core::team::{self, Member, MemberPatch, Role, Team};
 use maic_core::workspace;
@@ -31,11 +30,7 @@ pub struct ServerBackend {
     hub: OnceLock<Weak<Hub>>,
     /// チームで動かすときだけ
     pub team: Option<Team>,
-    /// ライセンス（プランと、チームの人数）
-    pub license: Arc<Licensing>,
 }
-
-pub const ERR_SEATS: &str = "team_seats";
 
 fn text(args: &Value, name: &str) -> Result<String, String> {
     args[name].as_str().map(str::to_string).ok_or_else(|| format!("bad_arguments: {name}"))
@@ -51,30 +46,9 @@ fn amount(args: &Value, name: &str) -> Result<Option<f64>, String> {
 }
 
 impl ServerBackend {
-    pub fn new(service: Arc<Service>, config: Config, license: Arc<Licensing>) -> Result<Arc<ServerBackend>, String> {
+    pub fn new(service: Arc<Service>, config: Config) -> Result<Arc<ServerBackend>, String> {
         let team = if config.team { Some(Team::load(&config.data_dir.join("team"))?) } else { None };
-        Ok(Arc::new(ServerBackend { service, config, hub: OnceLock::new(), team, license }))
-    }
-
-    /// いまのライセンスで、このサーバーを使ってよいか（出し分けをしない設定なら、いつでもよい）
-    fn licensed(&self) -> Result<(), String> {
-        self.license.require(Feature::Server)?;
-        if self.team.is_some() {
-            self.license.require(Feature::Team)?;
-        }
-        Ok(())
-    }
-
-    /// メンバーを、もう1人足せるか（チームのライセンスの人数まで）
-    fn seat_free(&self, team: &Team) -> Result<(), String> {
-        if !self.license.enforced() {
-            return Ok(());
-        }
-        let used = team.members().iter().filter(|m| m.active()).count();
-        if used >= self.license.entitlement().seats as usize {
-            return Err(ERR_SEATS.into());
-        }
-        Ok(())
+        Ok(Arc::new(ServerBackend { service, config, hub: OnceLock::new(), team }))
     }
 
     pub fn set_hub(&self, hub: &Arc<Hub>) {
@@ -227,7 +201,6 @@ impl ServerBackend {
             "team_get" => Ok(done(team)),
             "team_member_add" => {
                 let role = args["role"].as_str().and_then(Role::parse).ok_or("bad_arguments: role")?;
-                self.seat_free(team)?;
                 let added = team.add(&text(args, "name")?, role, amount(args, "limitUsd")?)?;
                 self.record(Some(me), Some(&device.id), "member_add", json!({ "member": added.id, "role": added.role, "limitUsd": added.limit_usd }));
                 self.sync_team();
@@ -284,13 +257,10 @@ pub struct Shared(pub Arc<ServerBackend>);
 impl Backend for Shared {
     fn welcome(&self, device: &Device) -> Value {
         let member = self.0.member_of(device).ok().flatten();
-        let entitlement = self.0.license.entitlement();
         json!({
             "engine": { "name": self.0.config.name, "version": maic_core::app::VERSION, "kind": "server", "protocol": 3 },
             // この画面から、できること（画面は、これを見て、出すものを決める）
             "caps": { "keys": "server", "agents": "server", "workspaces": "list", "attach": "upload", "devices": true, "team": self.0.team.is_some() },
-            // このサーバーのプラン（画面に出すため。番号は、渡さない）
-            "plan": { "plan": entitlement.plan, "trial": entitlement.trial, "seats": entitlement.seats, "paidUntil": entitlement.paid_until, "enforced": self.0.license.enforced() },
             // チームで動かすとき：この端末の持ち主と、その権限
             "member": member.map(|m| json!({ "id": m.id, "name": m.name, "role": m.role })),
         })
@@ -327,8 +297,6 @@ impl Backend for Shared {
     }
 
     fn admit(&self, device: &Device) -> Result<(), String> {
-        // ライセンスの期限が切れたあとは、つなげない（データは、消さない。契約し直せば、また、つなげる）
-        self.0.licensed()?;
         self.0.member_of(device).map(|_| ())
     }
 

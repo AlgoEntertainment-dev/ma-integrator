@@ -1,6 +1,6 @@
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import type { HttpCall } from '../payments/types.ts'
+import type { HttpCall } from '../shared/http.ts'
 import type { LogFields, Logger } from '../shared/util.ts'
 import { createApnsSender, type ApnsRequest } from './apns.ts'
 import { createFcmSender, parseFcmConfig } from './fcm.ts'

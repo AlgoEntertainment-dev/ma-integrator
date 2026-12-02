@@ -4,7 +4,6 @@ import { isTauri } from '@tauri-apps/api/core'
 import { APP } from './appConfig'
 import { connect, type ConnectOptions } from './app/client'
 import { setupConnections } from './app/connections'
-import { setupLicense } from './app/license'
 import { loadLanguage } from './i18n'
 import { setReportPlatform, watchGlobalErrors } from './app/report'
 import './ui/styles.css'
@@ -51,18 +50,16 @@ async function startDesktop(): Promise<void> {
   // 0.6.8（B）：報告用の情報に入れる OS の版（この PC のもの）
   setReportPlatform({ osVersion: tauri.tauriReportOs })
   setupConnections({ api: remote.tauriConnections({ host: remote.tauriHost, deviceName: `${APP.displayName}（PC）`, ssh: remote.tauriSsh }), local, openers: tauri.tauriKeyApi })
-  setupLicense(tauri.tauriLicense)
   await renderApp()
 }
 
 /** ブラウザでの開発：同じページの中でコアを動かす。通信も保存もしない（モックの接続先だけが使える） */
 async function startBrowser(): Promise<void> {
   await loadLanguage()
-  const [{ createCore }, { createProvider }, { devAgents }, { devLicense }, { devRemote }, { browserFiles, bundledOnlyCatalog, inProcessLink, memoryAttachments, memoryStorage, noKeyApi }] = await Promise.all([
+  const [{ createCore }, { createProvider }, { devAgents }, { devRemote }, { browserFiles, bundledOnlyCatalog, inProcessLink, memoryAttachments, memoryStorage, noKeyApi }] = await Promise.all([
     import('./app/core'),
     import('./providers'),
     import('./platform/devAgents'),
-    import('./platform/devLicense'),
     import('./platform/devRemote'),
     import('./platform/memory'),
   ])
@@ -90,8 +87,6 @@ async function startBrowser(): Promise<void> {
   connect(local)
   // つなぎ先の切り替えも、見本のサーバー（同じページの中の、もう1つのエンジン）で試せる
   setupConnections({ api: devRemote({ withHost: true }).api, local, openers: noKeyApi })
-  // プランの画面も、見本で試せる（通信はしない。出し分けは「しない」設定にして、開発用の画面のほかの機能を止めない）
-  setupLicense(devLicense({ enforced: false }).api)
   await renderApp()
   void core.init()
 }

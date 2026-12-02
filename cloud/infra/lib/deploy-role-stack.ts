@@ -30,7 +30,7 @@ export class DeployRoleStack extends Stack {
     const role = new iam.Role(this, 'DeployRole', {
       roleName: props.names.resource + '-deploy',
       // IAM のロールの説明には、日本語を入れられない（英数字と記号だけ）
-      description: 'Used by GitHub Actions (OIDC) to deploy the cloud stacks (relay and license)',
+      description: 'Used by GitHub Actions (OIDC) to deploy the cloud stacks (relay)',
       maxSessionDuration: Duration.hours(1),
       // 使えるのは、決まったリポジトリの、production という環境（Environment）からの実行だけ
       assumedBy: new iam.FederatedPrincipal(

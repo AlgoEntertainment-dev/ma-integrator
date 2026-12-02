@@ -1,11 +1,12 @@
 # 運営のサーバーを、AWS に置くための準備
 
-運営のサーバー（中継・通知・ライセンス）を、AWS に置いて、動かすまでの手順。**やるのは、持ち主だけ。**
+運営のサーバー（中継・通知）を、AWS に置いて、動かすまでの手順。**やるのは、持ち主だけ。**
 構成は `cloud/` にあり、「設定を入れれば動く」ところまで、できている。ここに書いてあるのは、人の手が要るところ。
 
 - 秘密の値（鍵、パスワード）は、**AWS の SSM Parameter Store にだけ**入れる。リポジトリのファイルにも、GitHub にも、この文書にも、書かない。
-- お金がかかるのは、置いたあと。毎月決まってかかるのは、KMS の鍵（1つ、月に約1ドル）だけで、ほかは、使った分だけ（下の「10. 料金のめやす」）。
-- この手順と、`cloud-deploy` のワークフローは、**本物の AWS・Paddle・Apple・Google では、まだ動かして確かめていない**（自動のテストは、本物のサービスを呼ばない決まりのため）。はじめて動かすときは、「9. 本物で確かめる」を、必ず行うこと。
+- お金がかかるのは、置いたあと。毎月決まってかかるものは無く、どれも、使った分だけ（下の「10. 料金のめやす」）。
+- 0.6.53 から、ライセンスと支払いの仕組みは無い（アプリは、全部の機能が無料）。置くのは、中継と通知だけ。前の版で、ライセンスのスタックを置いていたら、「11」の手順で片づける。
+- この手順と、`cloud-deploy` のワークフローは、**本物の AWS・Apple・Google では、まだ動かして確かめていない**（自動のテストは、本物のサービスを呼ばない決まりのため）。はじめて動かすときは、「9. 本物で確かめる」を、必ず行うこと。
 - 名前に出てくる `multiaichat`・`MultiAIChat` は、`app.config.json` の `slug`・`productName` から決まる。そこを変えたら、ここに書いた名前も、同じように変わる。
 
 ## 全体の流れ
@@ -18,15 +19,14 @@
 | 4 | GitHub Actions が使うロールを作る（1回だけ、手で） | 手元 |
 | 5 | GitHub に、環境（production）と Variables を登録する | GitHub |
 | 6 | はじめて置く | GitHub |
-| 7 | 中継の URL・ライセンスの URL・公開鍵を読んで、アプリに入れる | AWS と、リポジトリ |
-| 8 | 通知（APNs・FCM）と、支払い（Paddle）の値を、SSM に登録する | Apple・Google・Paddle と、AWS |
+| 7 | 中継の URL を読んで、アプリに入れる | AWS と、リポジトリ |
+| 8 | 通知（APNs・FCM）の値を、SSM に登録する | Apple・Google と、AWS |
 | 9 | 本物で確かめる | 全部 |
 
 ## 1. AWS のアカウントと、リージョンを決める
 
 - アカウントは、配布元（S3・CloudFront）を置いたものと、同じでよい。
 - リージョンは、利用者に近いところ（日本なら、東京＝`ap-northeast-1`）。
-- **KMS の Ed25519 の鍵（`ECC_NIST_EDWARDS25519`）が、そのリージョンで使えるか**を、AWS の文書で確かめる（2025-11 から使えるようになった新しい機能で、リージョンごとの対応は、未確認）。使えないと、「6. はじめて置く」が、鍵のところで失敗する。
 
 ## 2. 手元の PC の準備
 
@@ -62,7 +62,7 @@ cd cloud
 ```
 
 ```
-npx cdk deploy MultiAIChatCloudDeployRole -c "githubSub=repo:AlgoEntertainment-dev@357704679/multi-ai-chat@1460909786:environment:production"
+npx cdk deploy MAIntegratorCloudDeployRole -c "githubSub=repo:AlgoEntertainment-dev@357704679/multi-ai-chat@1460909786:environment:production"
 ```
 
 - **このリポジトリの札の `sub` は、番号つきの形**：`repo:AlgoEntertainment-dev@357704679/multi-ai-chat@1460909786:environment:production`。
@@ -89,12 +89,9 @@ npx cdk deploy MultiAIChatCloudDeployRole -c "githubSub=repo:AlgoEntertainment-d
 |---|---|---|
 | `CLOUD_DEPLOY_ROLE_ARN` | 「4」で出た `DeployRoleArn` | 要る |
 | `CLOUD_AWS_REGION` | 「1」で決めたリージョン（例：`ap-northeast-1`） | 要る |
-| `CLOUD_REQUIRE_LICENSE` | `true` にすると、中継が、ライセンスの札の無いエンジンを断る。既定は `false` | 無くてもよい |
-| `CLOUD_PADDLE_ENV` | `sandbox`（試験用。既定）か `live`（本番） | 無くてもよい |
-| `CLOUD_PLAN_PRICES` | アプリの画面に出す値段（JSON）。例：`{"dev":{"amount":1200,"currency":"JPY","interval":"month"},"team":{"amount":1000,"currency":"JPY","interval":"month"}}`。無ければ、値段は「未定」（`null`）で返る | 無くてもよい |
 
 - **Secrets に登録するものは、無い。** 秘密の値は、GitHub を通さずに、AWS の SSM に、直接入れる（「8」）。
-- `CLOUD_PLAN_PRICES` は、画面に出すためだけの値。実際に請求されるのは、Paddle の側で決めた値段。
+- 前の版で使っていた `CLOUD_REQUIRE_LICENSE`・`CLOUD_PADDLE_ENV`・`CLOUD_PLAN_PRICES` は、0.6.53 から使わない。登録してあれば、消してよい。
 
 ## 6. はじめて置く
 
@@ -103,37 +100,22 @@ npx cdk deploy MultiAIChatCloudDeployRole -c "githubSub=repo:AlgoEntertainment-d
 3. よければ、`action` を **`deploy`** にして、もう一度動かす。`production` の承認を求められるので、承認する。
 
 - Variables が足りないときは、何も置かずに、足りない名前を出して、止まる。
-- 手元から置くこともできる：`cd cloud && npx cdk deploy --all`（設定は `-c requireLicense=…` のように渡す）。
-- 作られるもの：
-  - `MultiAIChatCloudLicense`：HTTP API、Lambda、DynamoDB の表、KMS の署名の鍵
-  - `MultiAIChatCloudRelay`：WebSocket API、Lambda、DynamoDB の表
+- 手元から置くこともできる：`cd cloud && npx cdk deploy --all`。
+- 作られるもの（名前の頭は、`app.config.json` の `productName` ＋ `Cloud`）：
+  - `MAIntegratorCloudRelay`：WebSocket API、Lambda、DynamoDB の表
 
-## 7. URL と公開鍵を読んで、アプリに入れる
+## 7. 中継の URL を読んで、アプリに入れる
 
-「6」の「置く」の出力（または、AWS の CloudFormation の画面の、それぞれのスタックの「出力」）に、次のものがある。
+「6」の「置く」の出力（または、AWS の CloudFormation の画面の、スタックの「出力」）に、次のものがある。
 
 | 出力 | 何 | 入れる先（`app.config.json`） |
 |---|---|---|
 | `RelayUrl` | 中継の URL（`wss://…/relay`） | `relayUrl` |
-| `LicenseUrl` | ライセンスの URL（`https://…`） | `licenseUrl` |
-| `SigningKeyArn` | 署名の鍵（KMS） | （下の手順で、公開鍵にする） |
 
-**公開鍵と、鍵の名前（kid）**は、手元で読む（公開鍵は、秘密ではない）：
-
-```
-aws kms get-public-key --key-id <SigningKeyArn> --query PublicKey --output text | node cloud/dev/public-key.mjs
-```
-
-出てきた「鍵の名前（kid）」と「公開鍵」を、`app.config.json` の `licenseKeys` に入れる（`[{"kid":"…","key":"…"}]`）。
-
-- kid は、公開鍵から決まる（公開鍵の SHA-256 の、先頭8バイトを16進にしたもの）。鍵を替えると、kid も変わる。
-- 公開鍵（`key`）は、32バイトを base64 にしたものと、16進にしたものの、両方が出る。アプリの側が読む形のほうを入れる。
-- 鍵を替えるとき（新しい鍵を作ったとき）は、前の鍵の公開鍵も、しばらく `licenseKeys` に残しておく（前の鍵で作った札が、切れるまで。最長14日）。
-
-## 8. 通知と支払いの値を、SSM に登録する
+## 8. 通知の値を、SSM に登録する
 
 登録するのは、AWS の SSM Parameter Store（「6」と同じリージョン）。登録してから、5分ほどで、反映される（置き直しは、要らない）。
-登録していないあいだは、**通知は送らずに、そのことを記録するだけ**。支払いの窓口（申し込み・契約の管理）は、`unavailable`（503）を返す。どちらも、エラーにはならない。
+登録していないあいだは、**通知は送らずに、そのことを記録するだけ**。エラーには、ならない。
 
 ### 8.1 iPhone への通知（APNs）
 
@@ -166,81 +148,28 @@ aws ssm put-parameter --name /multiaichat/cloud/fcm/service-account --type Secur
 |---|---|
 | `/multiaichat/cloud/fcm/service-account` | サービスアカウントの JSON の中身（そのまま） |
 
-### 8.3 支払い（Paddle）。まず、試験用（sandbox）で
-
-Paddle の試験用の環境（sandbox）は、本番とは、別のアカウント・別の鍵。お金は、動かない。
-
-1. Paddle の sandbox のアカウントを作る。
-2. 「Catalog → Products」で、商品を2つ作り、それぞれに、毎月の値段（Price）を付ける。
-   - `dev`：1人用。
-   - `team`：人数分。**1人あたりの値段**にして、数量（Quantity）を 1〜500 にできるようにする。
-   - それぞれの値段の ID（`pri_…`）を控える。
-3. 「Checkout → Checkout settings」の **Default payment link** に、支払いのページを開く Web ページの URL を入れる。
-   - Paddle は、ここに入れたページの上で、支払いの画面を開く（そのページに、Paddle.js を置いておく必要がある）。**このページは、まだ用意していない。** 用意するまでは、申し込み（`/v1/checkout`）が返す URL は、開いても、支払いの画面にならない。
-4. 「Developer tools → Authentication」で、API キー（サーバー用）を作る。
-5. 「Developer tools → Notifications → New destination」で、知らせの宛先を作る。
-   - URL：`<LicenseUrl>/v1/webhook/paddle`
-   - 知らせの種類：`subscription.created`・`subscription.activated`・`subscription.updated`・`subscription.canceled`・`subscription.past_due`・`subscription.paused`・`subscription.resumed`・`subscription.trialing`・`adjustment.created`・`adjustment.updated`
-   - できた宛先の、秘密の鍵（Secret key）を控える。
-6. SSM に登録する：
-
-```
-aws ssm put-parameter --name /multiaichat/cloud/paddle/sandbox/api-key        --type SecureString --value <API キー>
-aws ssm put-parameter --name /multiaichat/cloud/paddle/sandbox/webhook-secret --type SecureString --value <知らせの宛先の、秘密の鍵>
-aws ssm put-parameter --name /multiaichat/cloud/paddle/sandbox/price-dev      --type String       --value <dev の値段の ID>
-aws ssm put-parameter --name /multiaichat/cloud/paddle/sandbox/price-team     --type String       --value <team の値段の ID>
-```
-
-- 4つが、全部そろったときだけ、支払いの窓口が動く。
-- コマンドに、秘密の値を、じかに書くと、端末の履歴に残る。気になるときは、AWS のコンソール（Systems Manager → Parameter Store）から、登録する。
-- もう登録してある値を変えるときは、`--overwrite` を付ける。
-
-### 8.4 本番（live）に切り替える
-
-1. Paddle の本番のアカウントで、「8.3」の 2〜5 を、もう一度行う（商品・値段・Default payment link・API キー・知らせの宛先）。本番の登録（事業者の確認など）は、持ち主がやる。
-2. SSM に、本番の値を登録する。名前は、`sandbox` のところが `live` になる：
-   - `/multiaichat/cloud/paddle/live/api-key`
-   - `/multiaichat/cloud/paddle/live/webhook-secret`
-   - `/multiaichat/cloud/paddle/live/price-dev`
-   - `/multiaichat/cloud/paddle/live/price-team`
-3. GitHub の Variables の `CLOUD_PADDLE_ENV` を `live` にして、`cloud-deploy` を動かす（`deploy`）。
-
-- 試験用と本番の値は、SSM に、両方置いておける。Lambda が読めるのは、`CLOUD_PADDLE_ENV` で選んだほうだけ。
-- 切り替えると、試験用の知らせは、署名が合わなくなるので、受け付けない（401）。
-
-### 8.5 ライセンスを、必ず求めるようにする
-
-支払いまで確かめ終わったら、GitHub の Variables の `CLOUD_REQUIRE_LICENSE` を `true` にして、`cloud-deploy` を動かす。
-それからは、中継は、正しい札（署名が正しく・期限内で・そのエンジン向け）の無いエンジンを、断る。
-
 ## 9. 本物で確かめる
 
 自動のテストは、本物のサービスを呼ばない。置いたあとに、手で確かめること。
 
 | 確かめること | やり方 |
 |---|---|
-| ライセンスの窓口が動く | `curl <LicenseUrl>/v1/plans` で、プランの一覧が返る |
-| 試用と、札 | `docs/setup/cloud-local.md` の「3. 手で試す」のコマンドを、`<LicenseUrl>` に向けて動かす。返った札の署名を、「7」の公開鍵で確かめられる（アプリが受け付ける） |
 | 中継 | アプリ（PC）と、スマホの実機を組み合わせて、外の回線（スマホの回線）から、つながる。10分以上、開いたままにしても、切れない（4分ごとの `ping`）。2時間たって切れたあと、つなぎ直す |
 | なりすまし | 同じエンジンの ID で、違う `secret` を送ると、`bad_secret` で断られる（アプリのテストと同じこと） |
 | iPhone への通知 | 実機で、承認待ちを起こして、通知が届く。開発用のビルド（試験用の環境）と、配布用のビルドの、両方 |
 | Android への通知 | 実機で、同じことを確かめる |
-| 支払い（sandbox） | アプリから申し込む → Paddle の試験用のカード番号（Paddle の文書にある）で支払う → アプリが番号を受け取る → 札が出る。Paddle の画面の「Notifications」で、知らせが 200 で届いていること |
-| 解約・返金（sandbox） | Paddle の画面で、解約・返金をして、ライセンスが、決まりどおりに止まる（解約は、契約の期限まで有効。返金は、すぐに止まる） |
-| 記録 | CloudWatch Logs に、枠の中身・`secret`・ライセンスの番号・通知の宛先・メールアドレスが、出ていない |
+| 記録 | CloudWatch Logs に、枠の中身・`secret`・通知の宛先が、出ていない |
 
 ## 10. 料金のめやす
 
 | 何 | 料金 |
 |---|---|
-| KMS の署名の鍵 | **1つで、月に約1ドル（使わなくても、かかる）**。署名は、1万回で 0.15 ドル |
 | 中継（API Gateway の WebSocket） | 100万通で1ドル（32KB ごとに1通と数える）。つないでいる時間は、100万分で 0.25 ドル（エンジン1つが、1か月つなぎっぱなしで、約 0.01 ドル） |
-| ライセンス（API Gateway の HTTP API） | 使った分だけ（100万回で、1ドルほど） |
 | Lambda・DynamoDB（オンデマンド）・CloudWatch Logs | 使った分だけ。使われなければ、ほぼ 0。ログは、1か月で消える |
 | SSM のパラメーター（標準） | 無料 |
 
 - どれも、無料の枠があるあいだは、その中に収まることが多い。数字は、2026-11 に調べたもの（`docs/design/research-2026-11.md`）。正確な値は、AWS の料金表で確かめること。
-- いたずらで、料金がふくらまないように、API Gateway に、1秒あたりの回数の上限を付けてある（ライセンスは 20 回、中継は 500 通）。利用者が増えて、足りなくなったら、`cloud/infra/lib/` の数字を上げる。
+- いたずらで、料金がふくらまないように、API Gateway に、1秒あたりの回数の上限を付けてある（中継は 500 通）。利用者が増えて、足りなくなったら、`cloud/infra/lib/` の数字を上げる。
 - **WAF は、付けていない**（毎月の料金がかかるため）。攻撃が目立つようになったら、API Gateway の前に付けることを考える。
 - AWS の「Budgets」で、月の料金が、決めた額を超えたら知らせるようにしておくと、安心。
 
@@ -252,14 +181,15 @@ aws ssm put-parameter --name /multiaichat/cloud/paddle/sandbox/price-team     --
 
   ```
   cd cloud
-  npx cdk destroy MultiAIChatCloudRelay
-  npx cdk destroy MultiAIChatCloudLicense
-  npx cdk destroy MultiAIChatCloudDeployRole -c "githubSub=repo:AlgoEntertainment-dev@357704679/multi-ai-chat@1460909786:environment:production"
+  npx cdk destroy MAIntegratorCloudRelay
+  npx cdk destroy MAIntegratorCloudDeployRole -c "githubSub=repo:AlgoEntertainment-dev@357704679/multi-ai-chat@1460909786:environment:production"
   ```
 
-  - **DynamoDB の表（2つ）と、KMS の鍵は、消えずに残る**（まちがって消すと、ライセンスの記録や、エンジンの控えが、戻せないため）。本当に要らないときは、AWS のコンソールから、手で消す。残しているあいだ、KMS の鍵には、月に約1ドルがかかる。
-  - KMS の鍵は、消すと決めてから、実際に消えるまで、7〜30日の待ち時間がある。消すと、新しい札を、同じ鍵では作れなくなる（アプリに入れた公開鍵も、入れ替えが要る）。
+  - **DynamoDB の表は、消えずに残る**（まちがって消すと、エンジンの控えが、戻せないため）。本当に要らないときは、AWS のコンソールから、手で消す。
   - SSM のパラメーターは、スタックの外なので、`aws ssm delete-parameter --name <名前>` で、1つずつ消す。
+- **前の版のライセンスのスタックを片づける**（0.6.52 までの手順で、`MAIntegratorCloudLicense` を置いていたときだけ）：いまの `cloud/` には、このスタックの定義が無いので、`cdk destroy` では消せない。AWS の CloudFormation の画面か、`aws cloudformation delete-stack --stack-name MAIntegratorCloudLicense` で消す。
+  - 表と KMS の鍵は、消えずに残る設定だった。要らなければ、AWS のコンソールから、手で消す（KMS の鍵は、残しているあいだ、月に約1ドルかかる。消すと決めてから、実際に消えるまで、7〜30日の待ち時間がある）。
+  - 支払いのために SSM に登録した値も、要らなければ、上と同じく `aws ssm delete-parameter` で消す。
 
 ## 12. 版ごとに、置き直しが要るもの
 
@@ -267,6 +197,6 @@ aws ssm put-parameter --name /multiaichat/cloud/paddle/sandbox/price-team     --
 
 0.5.0 で、スマホへの通知に、種類 `play`（文面は、0.6.16 から「開く準備ができました」）を足した（`cloud/src/push/types.ts`）。0.6.16 から、PC のアプリは、この種類を送らない（作ったものを開くのは、チャットで頼んだときだけのため）。前の版のアプリのために、中継では残す。文面を変えたものは、置き直すまで、前の文面（「遊んでみる準備ができました」）のまま。
 
-- **中継（`MultiAIChatCloudRelay`）を、0.5.0 のコードで置き直すまで、この通知は届かない。** 前の中継は、`play` を知らない種類として断るだけ。ほかの通知（作業の終わり・承認待ち・予算の上限）と、中継のつなぎには、影響しない。
+- **中継（`MAIntegratorCloudRelay`）を、0.5.0 のコードで置き直すまで、この通知は届かない。** 前の中継は、`play` を知らない種類として断るだけ。ほかの通知（作業の終わり・承認待ち・予算の上限）と、中継のつなぎには、影響しない。
 - 置き直しは、運営の作業。「6. はじめて置く」と同じ手順で、`cloud-deploy` を、0.5.0 のタグ（またはブランチ）から、`diff` → `deploy` の順で動かす。
 - 置き直したら、ほかの通知（作業の終わりなど）が届くことを、スマホの実機で確かめる（`docs/setup/mobile.md` の「7」）。

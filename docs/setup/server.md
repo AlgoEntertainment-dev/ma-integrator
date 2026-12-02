@@ -112,7 +112,7 @@ multiaichat-server revoke --config server.toml <端末のID>
 
 > チームで使う（メンバー・権限・予算・記録）ときは、`docs/setup/team.md`。
 >
-> ライセンス（プランごとの出し分けを始めたあとは、サーバー版を動かすのに、開発者向けか、チームのライセンスが要る）は、`docs/setup/license.md`。番号は、環境変数 `MAIC_LICENSE_KEY` で渡す。
+> ライセンスの番号は、要らない（0.6.53 から、全部の機能が無料）。前の版の設定ファイルにある `license_key` は、読み飛ばす（消してよい）。
 
 ## 5-2. PC のアプリから、SSH でつなぐ（0.6.43）
 

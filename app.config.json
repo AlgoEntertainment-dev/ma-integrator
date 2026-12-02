@@ -9,15 +9,5 @@
   "shortDescription": "Multi AI Integrator：複数のAIモデルを1つの画面で使う",
   "gitAuthorName": "MA Integrator",
   "gitAuthorEmail": "multiaichat@localhost",
-  "relayUrl": "",
-  "licenseUrl": "",
-  "licenseKeys": [],
-  "licenseEnforced": false,
-  "featurePlans": {
-    "mcp": "free",
-    "memory": "free",
-    "docs": "free",
-    "images": "free",
-    "tasks": "free"
-  }
+  "relayUrl": ""
 }

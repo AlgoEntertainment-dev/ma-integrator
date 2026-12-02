@@ -15,7 +15,6 @@ mod auth;
 mod awake;
 mod browser;
 mod control;
-mod license;
 mod mcp;
 mod open_chat;
 mod remote;
@@ -58,8 +57,6 @@ pub(crate) struct AppState {
     browser: Arc<maic_core::browser::BrowserHub>,
     /// エンジンが Rust に頼むことの窓口（中継・キー・保存・作業場所・エージェント）。サーバー版と同じもの
     host: Arc<Host>,
-    /// ライセンス（プランごとの出し分け）。サーバー版と同じ部品
-    license: Arc<maic_core::license::Licensing>,
     config: Mutex<AppConfig>,
     /// エンジンの窓が、コマンドを受け取れる状態になったか
     core_ready: AtomicBool,
@@ -1930,10 +1927,7 @@ pub fn run() {
                 vault.unlock();
             }
             drop(storage);
-            // ライセンス：この PC の識別子は、エンジンの公開鍵から作った ID（中継に名乗るものと同じ）
             let data_dir = app.path().app_data_dir()?;
-            let device = remote::engine_id(&data_dir).unwrap_or_else(|_| "unknown-device".to_string());
-            let license = Arc::new(maic_core::license::Licensing::new(&data_dir, &device, true));
             let mcp_hub = mcp::create(app.handle(), data_dir.clone());
             let host = Arc::new(Host::new(data_dir, vault));
             host.agent_google_app_key.store(config.google_agent_key, std::sync::atomic::Ordering::SeqCst);
@@ -1942,7 +1936,6 @@ pub fn run() {
                 maic_core::large::set_limit_mb(mb);
             }
             *host.agent_app_keys.lock().unwrap() = config.agent_app_keys.clone();
-            let _ = host.license.set(license.clone());
             // エージェントの作業者に MCP を渡す中継（127.0.0.1 だけ。待ち受けは、最初に許可を出したときに始める）
             let _ = host.mcp_relay.set(maic_core::mcp::relay::Relay::new(Arc::new(maic_core::mcp::relay::HubBackend::new(mcp_hub.clone(), tauri::async_runtime::handle().inner().clone()))));
             // 0.6.0（B）：内蔵ブラウザ（既定は、使わない。データは、アプリ専用の置き場所）
@@ -1978,7 +1971,6 @@ pub fn run() {
             app.manage(AppState {
                 browser: browser_hub,
                 host,
-                license,
                 config: Mutex::new(config),
                 core_ready: AtomicBool::new(false),
                 pending_commands: Mutex::new(Vec::new()),
@@ -2006,11 +1998,10 @@ pub fn run() {
             match remote::RemoteState::new(app.handle(), app.state::<AppState>().host.clone()) {
                 Ok(remote) => {
                     app.manage(remote);
-                    app.state::<remote::RemoteState>().start_relay(app.state::<AppState>().license.clone());
+                    app.state::<remote::RemoteState>().start_relay();
                 }
                 Err(e) => eprintln!("つなぎ方の準備に失敗しました：{e}"),
             }
-            license::start_refresh(app.handle());
             // 開いたもの：しばらく何もしていないものを止める
             {
                 let handle = app.handle().clone();
@@ -2227,16 +2218,6 @@ pub fn run() {
             remote::host_pairing_open,
             remote::host_pairing_close,
             remote::host_device_revoke,
-            license::license_status,
-            license::license_activate,
-            license::license_trial,
-            license::license_refresh,
-            license::license_checkout,
-            license::license_claim,
-            license::license_cancel_checkout,
-            license::license_portal,
-            license::license_deactivate,
-            license::license_plans,
             core_dispatch,
             core_ready,
             core_publish,

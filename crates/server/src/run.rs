@@ -11,7 +11,6 @@ use std::time::Duration;
 use maic_core::agents;
 use maic_core::host::Host;
 use maic_core::keys::{DirStore, EnvStore, KeyVault, SecretStore};
-use maic_core::license::{Feature, Licensing};
 use maic_core::workspace;
 use maic_link::devices::{qr_text, Devices};
 use maic_link::noise::{fingerprint, load_or_create_keypair, load_or_create_secret};
@@ -76,15 +75,6 @@ fn register_agents(host: &Host, config: &Config) -> Vec<String> {
 /// サーバー版を起動する（tokio の実行環境の中で呼ぶ）。`offline` は、自動テスト用（外への通信をしない）
 pub async fn start(config: Config, offline: bool) -> Result<Running, String> {
     prepare_data_dir(&config.data_dir)?;
-    let keys = load_or_create_keypair(&config.data_dir.join("engine.key"))?;
-    // ライセンス：このサーバーの識別子は、エンジンの ID（中継に名乗るものと同じ）。番号は、環境変数か、設定ファイルから
-    let license = Arc::new(Licensing::new(&config.data_dir, &fingerprint(&keys.public), false));
-    start_with(config, offline, license).await
-}
-
-/// ライセンスの持ち方を、外から渡して起動する（ふつうは start を使う。自動テストでは、にせの鍵で署名した札を渡す）
-pub async fn start_with(config: Config, offline: bool, license: Arc<Licensing>) -> Result<Running, String> {
-    prepare_data_dir(&config.data_dir)?;
     let vault = KeyVault::new(key_store(&config));
     vault.unlock();
     let host = Host::new(config.data_dir.clone(), vault);
@@ -110,12 +100,10 @@ pub async fn start_with(config: Config, offline: bool, license: Arc<Licensing>) 
         eprintln!("前回の実行で残っていたエージェントのプロセスを、{swept} 件、止めました。");
     }
     let keys = load_or_create_keypair(&config.data_dir.join("engine.key"))?;
-    check_license(&license, &config, offline).await?;
-    let _ = host.license.set(license.clone());
     let service = Service::start(Arc::new(host), ENGINE_SOURCE)?;
     tokio::time::timeout(Duration::from_secs(60), service.wait_ready()).await.map_err(|_| "engine_start_failed: timeout".to_string())?;
 
-    let backend = ServerBackend::new(service.clone(), config.clone(), license.clone())?;
+    let backend = ServerBackend::new(service.clone(), config.clone())?;
     let hub = Hub::new(keys, Devices::load(config.data_dir.join("devices.json")), Arc::new(Shared(backend.clone())));
     backend.set_hub(&hub);
     // チームで動かすとき：記録のつながりを確かめ、メンバーと予算を、エンジンに伝える
@@ -161,14 +149,13 @@ pub async fn start_with(config: Config, offline: bool, license: Arc<Licensing>) 
                 }
             }
         });
-        let (hub, license) = (hub.clone(), license.clone());
+        let hub = hub.clone();
         tokio::spawn(async move {
             // 切れたら、間を空けて、つなぎ直す（間は、失敗が続くほど長く。上限は1分）
             let mut wait = Duration::from_secs(1);
             loop {
                 let started = std::time::Instant::now();
-                // 札は、つなぐたびに、いまのものを見せる（取り直したあとの札を使うため）
-                let engine = RelayEngine { url: relay_url.clone(), engine_id: engine_id.clone(), secret: relay_secret.clone(), license: license.token() };
+                let engine = RelayEngine { url: relay_url.clone(), engine_id: engine_id.clone(), secret: relay_secret.clone() };
                 match transport::relay_serve(&engine, hub.clone(), &mut rx).await {
                     Ok(()) => {}
                     Err(e) => eprintln!("中継につなげませんでした：{e}"),
@@ -178,46 +165,7 @@ pub async fn start_with(config: Config, offline: bool, license: Arc<Licensing>) 
             }
         });
     }
-    // 1日に1回、札を取り直す（6時間おきに、時期かどうかを見る）
-    if !offline {
-        let license = license.clone();
-        tokio::spawn(async move {
-            loop {
-                tokio::time::sleep(Duration::from_secs(6 * 60 * 60)).await;
-                license.refresh_if_due().await;
-            }
-        });
-    }
     Ok(Running { service, hub, backend, address, notices })
-}
-
-/// 起動のときに、ライセンスを確かめる。
-/// 番号（環境変数 MAIC_LICENSE_KEY か、設定の license_key）があれば、このサーバーを登録して、札を受け取る。
-/// プランごとの出し分けをする設定のときは、サーバー版を動かせるプラン（チームで動かすなら、チームのプラン）でなければ、起動しない
-async fn check_license(license: &Licensing, config: &Config, offline: bool) -> Result<(), String> {
-    let key = std::env::var("MAIC_LICENSE_KEY").ok().filter(|k| !k.trim().is_empty()).or_else(|| config.license_key.clone());
-    if !offline && license.configured() {
-        match &key {
-            // 番号が新しい・札がまだ無い：登録する。つながらないときは、前の札があれば、期限まで使う
-            Some(key) if !license.holds(key) || license.token().is_none() => {
-                if let Err(e) = license.activate(key).await {
-                    eprintln!("ライセンスを、確かめられませんでした：{e}");
-                }
-            }
-            Some(_) => license.refresh_if_due().await,
-            None => {}
-        }
-    }
-    if !license.enforced() {
-        return Ok(());
-    }
-    license
-        .require(Feature::Server)
-        .map_err(|_| "license_required: サーバー版を動かすには、開発者向けか、チームのライセンスが要ります（環境変数 MAIC_LICENSE_KEY か、設定の license_key に、番号を入れてください）".to_string())?;
-    if config.team {
-        license.require(Feature::Team).map_err(|_| "license_required: チームで動かす（team = true）には、チームのライセンスが要ります".to_string())?;
-    }
-    Ok(())
 }
 
 /// 組み合わせの受け付けを開いて、コードと QR コードを、端末（ターミナル）に出す
@@ -497,69 +445,6 @@ mod tests {
         let _ = session.outgoing.send(json!({ "t": "hello" })).await; // 先に切られていたら、送れない（それでよい）
         let denied = next(&mut session).await;
         assert_eq!((denied["t"].as_str(), denied["reason"].as_str()), (Some("denied"), Some("team_no_member")));
-        running.service.shutdown();
-    }
-
-    /// にせの鍵で署名した札を持つ、ライセンス（プランごとの出し分けを、する設定）。plan が None なら、札なし（無料）
-    fn licensed(data: &Path, plan: Option<(&str, u32)>) -> Arc<Licensing> {
-        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-        use base64::Engine;
-        use ed25519_dalek::{Signer, SigningKey};
-        use maic_core::license::{kid_of, VerifyKey};
-        std::fs::create_dir_all(data).unwrap();
-        let device = fingerprint(&load_or_create_keypair(&data.join("engine.key")).unwrap().public);
-        let signing = SigningKey::from_bytes(&[5u8; 32]);
-        let public = signing.verifying_key().to_bytes();
-        let kid = kid_of(&public);
-        match plan {
-            Some((plan, seats)) => {
-                let claims =
-                    json!({ "v": 1, "kid": kid, "lic": "lic_test", "plan": plan, "seats": seats, "sub": device, "trial": false, "iat": 1, "exp": 4_000_000_000u64, "paidUntil": 4_000_000_000u64 });
-                let body = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&claims).unwrap());
-                let token = format!("{body}.{}", URL_SAFE_NO_PAD.encode(signing.sign(body.as_bytes()).to_bytes()));
-                std::fs::write(data.join("license.json"), json!({ "token": token }).to_string()).unwrap();
-            }
-            None => {
-                let _ = std::fs::remove_file(data.join("license.json"));
-            }
-        }
-        Arc::new(Licensing::with(data, &device, "https://license.example.com", vec![VerifyKey { kid, key: public }], true, false))
-    }
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn with_plans_enforced_the_server_needs_a_license_and_a_team_needs_the_team_plan() {
-        let data = temp("license-data");
-        let solo = format!("data_dir = \"{}\"\n\n[listen]\naddress = \"127.0.0.1:0\"\nadvertise = [\"ws://127.0.0.1:1\"]\n", toml_path(&data));
-        let team = format!("team = true\n{solo}");
-        // ライセンスなし（無料）：サーバー版は、起動しない。データは、そのまま残る
-        let refused = start_with(Config::parse(&solo).unwrap(), true, licensed(&data, None)).await.err().unwrap();
-        assert!(refused.starts_with("license_required"), "{refused}");
-        assert!(data.join("engine.key").is_file());
-        // 開発者向け：1人で使うサーバーは、動く。チームで動かす設定は、動かない
-        let running = start_with(Config::parse(&solo).unwrap(), true, licensed(&data, Some(("dev", 1)))).await.unwrap();
-        let mut screen = join(&running, &running.backend.open_pairing(None).unwrap(), "わたしの PC").await;
-        let welcome = next(&mut screen).await;
-        assert_eq!((welcome["plan"]["plan"].as_str(), welcome["plan"]["enforced"].as_bool()), (Some("dev"), Some(true)));
-        // 画面に渡すのは、プランの状態だけ（番号や札は、渡さない）
-        assert!(!welcome.to_string().contains("lic_test") && welcome["plan"].get("token").is_none());
-        running.service.shutdown();
-        let license_dir = temp("license-team-dev");
-        let refused = start_with(Config::parse(&team).unwrap(), true, licensed(&license_dir, Some(("dev", 1)))).await;
-        assert!(refused.is_err());
-
-        // チーム（2人ぶん）：メンバーは、2人まで
-        let data = temp("license-team");
-        let team = format!("team = true\ndata_dir = \"{}\"\n\n[listen]\naddress = \"127.0.0.1:0\"\nadvertise = [\"ws://127.0.0.1:1\"]\n", toml_path(&data));
-        let running = start_with(Config::parse(&team).unwrap(), true, licensed(&data, Some(("team", 2)))).await.unwrap();
-        let mut admin = join(&running, &running.backend.open_owner_pairing().unwrap(), "管理者の PC").await;
-        assert_eq!(next(&mut admin).await["plan"]["seats"], 2);
-        assert_eq!(ask(&mut admin, 1, "team_member_add", json!({ "name": "さくら", "role": "runner" })).await["ok"], true);
-        assert_eq!(ask(&mut admin, 2, "team_member_add", json!({ "name": "たろう", "role": "runner" })).await["error"], "team_seats");
-        // 外した人のぶんは、空く
-        let members = ask(&mut admin, 3, "team_get", json!({})).await;
-        let sakura = members["value"]["team"]["members"][1]["id"].as_str().unwrap().to_string();
-        ask(&mut admin, 4, "team_member_remove", json!({ "id": sakura })).await;
-        assert_eq!(ask(&mut admin, 5, "team_member_add", json!({ "name": "たろう", "role": "runner" })).await["ok"], true);
         running.service.shutdown();
     }
 
