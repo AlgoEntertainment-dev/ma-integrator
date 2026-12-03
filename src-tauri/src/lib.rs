@@ -1946,9 +1946,11 @@ pub fn run() {
             *host.agent_app_keys.lock().unwrap() = config.agent_app_keys.clone();
             // エージェントの作業者に MCP を渡す中継（127.0.0.1 だけ。待ち受けは、最初に許可を出したときに始める）
             let _ = host.mcp_relay.set(maic_core::mcp::relay::Relay::new(Arc::new(maic_core::mcp::relay::HubBackend::new(mcp_hub.clone(), tauri::async_runtime::handle().inner().clone()))));
-            // 0.6.0（B）：内蔵ブラウザ（既定は、使わない。データは、アプリ専用の置き場所）
+            // 0.6.0（B）：内蔵ブラウザ（データは、アプリ専用の置き場所）。0.6.59：持ち主の「内蔵ブラウザ許可いらんやろ使うのに」から、
+            // いつも使えるようにした（「使う」のチェックを無くした）。AI の作業者が使うのは、これまでどおり、計画で許したときだけ。
+            // 設定の builtin_browser は、前の版の設定を読めるように残す（読まない）
             let browser_hub = maic_core::browser::BrowserHub::new(Some(app.path().app_data_dir()?));
-            browser_hub.set_enabled(config.builtin_browser);
+            browser_hub.set_enabled(true);
             if cfg!(windows) {
                 let profile = app.path().app_data_dir()?.join("browser-profile");
                 browser_hub.set_driver(Arc::new(browser::TauriBrowser::new(app.handle(), profile, &browser_hub)));

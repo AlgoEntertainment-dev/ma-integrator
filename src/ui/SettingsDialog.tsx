@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LIMITS, TOOL_LIMITS } from '../engine'
 import { LimitInput } from './LimitInput'
 import { LANGUAGES, language, setLanguage, t, type Language } from '../i18n'
@@ -116,8 +116,8 @@ export function SettingsDialog() {
           <div data-settings-block>
             <GenSettings />
           </div>
-          {/* 0.6.47：生成の道具だけに使う会社のキーは、ここ（前は API キーのページの下にあった） */}
-          <GenKeySection />
+          {/* 0.6.59：持ち主の「画像・動画・音楽の設定にまたAPI入れるとこうつせよ」から、生成の道具の会社のキーも、API キーのページへ戻した */}
+          <MediaKeyLink />
         </>
       ),
     },
@@ -438,6 +438,33 @@ function UpdateSection() {
 }
 
 /**
+ * 0.6.59：キーを登録した会社と、この画面で「探す」から選んだ会社だけを出す（持ち主の「GPTとかその辺は別にAPIのとこに初期表示してなくていい」）。
+ * 生成の道具（画像・音楽・3D・動画）だけに使う会社も、ここに出す（持ち主の「画像・動画・音楽の設定にまたAPI入れるとこうつせよ」）
+ */
+function useShownKeys(status: KeyStatus | null): { shown: ProviderMeta[]; reveal: (id: string) => void } {
+  const asked = useApp((s) => s.keyReveal)
+  const [revealed, setRevealed] = useState<string[]>([])
+  const [focus, setFocus] = useState('')
+  useEffect(() => {
+    if (!asked || !KEY_PROVIDERS.some((m) => m.id === asked)) return
+    setRevealed((r) => (r.includes(asked) ? r : [...r, asked]))
+    setFocus(asked)
+    useApp.setState({ keyReveal: '' })
+  }, [asked])
+  useEffect(() => {
+    if (!focus) return
+    focusKeyRow(focus)
+    setFocus('')
+  }, [focus])
+  const shown = KEY_PROVIDERS.filter((m) => status?.providers[m.id]?.configured || revealed.includes(m.id))
+  const reveal = (id: string): void => {
+    setRevealed((r) => (r.includes(id) ? r : [...r, id]))
+    setFocus(id)
+  }
+  return { shown, reveal }
+}
+
+/**
  * API キーのページ。0.6.47：持ち主の「なんで API の追加もこんな中途半端な位置に配置してんねん」から、並びを直した。
  * いちばん上に「接続先を足す」（名前で探す：最初から入っている会社も、足せるサービスも、同じ欄で探せる）、
  * その下に「接続先とキー」（最初から入っている会社と、自分で足したもの）、いちばん下に「キーの守り方」。
@@ -446,6 +473,7 @@ function UpdateSection() {
 function KeySection({ status }: { status: KeyStatus | null }) {
   const [note, setNote] = useState('')
   const remote = useConnection((s) => s.current.kind === 'remote')
+  const { shown, reveal } = useShownKeys(status)
   const g = t.settings.custom
 
   if (!status)
@@ -518,14 +546,28 @@ function KeySection({ status }: { status: KeyStatus | null }) {
           <div data-settings-block>
             <h3>{g.add}</h3>
             <p className="small muted">{t.settings.keysHint}</p>
-            {keys().addCustom ? <ProviderFinder /> : null}
+            {keys().addCustom ? <ProviderFinder reveal={reveal} /> : null}
           </div>
           <div data-settings-block>
             <h3>{g.listTitle}</h3>
-            {CHAT_KEY_PROVIDERS().map((meta) => (
-              <KeyRow key={meta.id} meta={meta} entry={status.providers[meta.id] ?? { configured: false, last4: '' }} />
-            ))}
+            {shown.length === 0 && readCustomProviders(status.custom).length === 0 && <p className="small muted">{g.emptyList}</p>}
+            {shown
+              .filter((meta) => !GENERATOR_META.includes(meta))
+              .map((meta) => (
+                <KeyRow key={meta.id} meta={meta} entry={status.providers[meta.id] ?? { configured: false, last4: '' }} />
+              ))}
             <CustomProviderRows status={status} />
+            {shown.some((meta) => GENERATOR_META.includes(meta)) && (
+              <>
+                <h4>{g.genKeysTitle}</h4>
+                <p className="small muted">{g.genKeysHint}</p>
+                {shown
+                  .filter((meta) => GENERATOR_META.includes(meta))
+                  .map((meta) => (
+                    <KeyRow key={meta.id} meta={meta} entry={status.providers[meta.id] ?? { configured: false, last4: '' }} />
+                  ))}
+              </>
+            )}
           </div>
         </>
       )}
@@ -552,22 +594,18 @@ function KeySection({ status }: { status: KeyStatus | null }) {
   )
 }
 
-/** 会話で使う接続先のうち、最初から入っているもの（生成の道具だけの会社は除く） */
-const CHAT_KEY_PROVIDERS = (): ProviderMeta[] => KEY_PROVIDERS.filter((meta) => !GENERATOR_META.includes(meta))
-
-/** 0.6.47：生成の道具（音楽・3D・画像）だけに使う会社のキー（「画像・音楽・動画」のページ） */
-function GenKeySection() {
+/** 0.6.59：「画像・音楽・動画」のページから、API キーのページへ（キーの欄は、API キーのページだけに置く） */
+function MediaKeyLink() {
   const status = useApp((s) => s.keyStatus)
   if (!status?.available) return null
   return (
     <div data-settings-block>
-      <h3>{t.settings.custom.genKeysTitle}</h3>
-      <p className="small muted">{t.settings.custom.genKeysHint}</p>
-      {status.locked ? (
-        <p className="small muted">{t.settings.locked}</p>
-      ) : (
-        GENERATOR_META.map((meta) => <KeyRow key={meta.id} meta={meta} entry={status.providers[meta.id] ?? { configured: false, last4: '' }} />)
-      )}
+      <p className="small muted">
+        {t.settings.custom.mediaKeys}{' '}
+        <button type="button" className="link" onClick={() => openSettingsPage('keys')}>
+          {t.settings.custom.mediaKeysOpen}
+        </button>
+      </p>
     </div>
   )
 }
@@ -629,8 +667,10 @@ function focusKeyRow(id: string): void {
  * 接続先を足す：名前で探す。最初から入っている会社（選ぶと、その会社のキーの欄へ移る）と、足せる AI のサービス（0.6.46：models.dev から作った一覧）を、同じ欄で探す。
  * 選ぶと、その場で URL の穴・モデルの名前・キーを入れて「足して確かめる」。URL とキーの確かめは Rust の側
  */
-function ProviderFinder() {
+function ProviderFinder({ reveal }: { reveal: (id: string) => void }) {
   const [query, setQuery] = useState('')
+  // 0.6.59：「使うモデルの ID」の欄は、モデルの一覧を出さないサービスのときだけ出す（持ち主の「モデルの名前ってなんや」）
+  const [needModels, setNeedModels] = useState(false)
   const [preset, setPreset] = useState<ProviderPreset | null>(null)
   const [other, setOther] = useState(false)
   const [label, setLabel] = useState('')
@@ -668,6 +708,7 @@ function ProviderFinder() {
     setHoles({})
     setDraft('')
     setQuery('')
+    setNeedModels(false)
   }
 
   const submit = async (): Promise<void> => {
@@ -706,6 +747,7 @@ function ProviderFinder() {
       reset()
     } else {
       const reason = r.reason
+      if (reason === 'custom_no_models' || reason === 'custom_bad_model') setNeedModels(true)
       const known = (g.errors as Record<string, unknown>)[reason]
       const text =
         reason === 'invalid_key'
@@ -721,7 +763,7 @@ function ProviderFinder() {
   }
 
   const q = query.trim().toLowerCase()
-  const builtins = CHAT_KEY_PROVIDERS().filter((m) => !q || m.label.toLowerCase().includes(q) || m.id.includes(q))
+  const builtins = KEY_PROVIDERS.filter((m) => !q || m.label.toLowerCase().includes(q) || m.id.includes(q))
   const hits = searchPresets(query)
   const page = preset ? (preset.keys ?? preset.doc) : undefined
   return (
@@ -729,10 +771,10 @@ function ProviderFinder() {
       {choosing && (
         <>
           <input type="search" placeholder={g.search} aria-label={g.search} value={query} onChange={(e) => setQuery(e.target.value)} />
-          <span className="small muted">{g.searchCount(CHAT_KEY_PROVIDERS().length, PROVIDER_PRESETS.length)}</span>
+          <span className="small muted">{g.searchCount(KEY_PROVIDERS.length, PROVIDER_PRESETS.length)}</span>
           <div className="custom-presets">
             {builtins.map((m) => (
-              <button key={m.id} type="button" className="custom-builtin" onClick={() => focusKeyRow(m.id)} title={g.builtinHint}>
+              <button key={m.id} type="button" className="custom-builtin" onClick={() => reveal(m.id)} title={g.builtinHint}>
                 {m.label}
                 <span className="custom-tag"> {g.builtinBadge}</span>
               </button>
@@ -813,11 +855,13 @@ function ProviderFinder() {
       )}
       {!choosing && (
         <>
-          <label className="field">
-            <span>{g.models}</span>
-            <textarea rows={2} spellCheck={false} value={modelsText} onChange={(e) => setModelsText(e.target.value)} />
-            <span className="small muted">{g.modelsHint}</span>
-          </label>
+          {(needModels || modelsText.trim() !== '') && (
+            <label className="field">
+              <span>{g.models}</span>
+              <textarea rows={2} spellCheck={false} value={modelsText} placeholder={g.modelsPlaceholder} onChange={(e) => setModelsText(e.target.value)} />
+              <span className="small muted">{g.modelsHint}</span>
+            </label>
+          )}
           {local ? (
             <p className="small muted">{g.local}</p>
           ) : (

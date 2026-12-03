@@ -1,5 +1,5 @@
 import { explainError } from '../app/errors'
-import { newConversation, openExternal, openSettings, retryViaOpenRouter, useApp } from '../app/client'
+import { newConversation, openExternal, openKeySettings, openSettings, retryViaOpenRouter, useApp } from '../app/client'
 import { isBusy, openRouterFallback, runsInWsl } from '../app/selectors'
 import { AGENT_KINDS, type AgentKind, type Entry } from '../engine'
 import { t } from '../i18n'
@@ -74,7 +74,7 @@ export function ErrorNote({ raw, providerId, wsl, children }: { raw: string | un
       <div className="error-next">
         {help.next}{' '}
         {action?.kind === 'settings' && (
-          <button className="primary" onClick={() => openSettings(true, e.code === 'output_limit' ? 'limits' : 'keys')}>
+          <button className="primary" onClick={() => (e.code === 'output_limit' ? openSettings(true, 'limits') : openKeySettings(providerId))}>
             {t.errorHelp.actions.settings}
           </button>
         )}

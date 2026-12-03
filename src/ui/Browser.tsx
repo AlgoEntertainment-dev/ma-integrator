@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
-import { browserForget, browserOpen, browserPick, browserSend, browserSendBackground, browserStatus, browserTab, browserTile, canPick, canTile, canUseBrowser, onBrowserChanged, setBrowserEnabled, updateSettings, useApp } from '../app/client'
+import { browserForget, browserOpen, browserPick, browserSend, browserSendBackground, browserStatus, browserTab, browserTile, canPick, canTile, canUseBrowser, onBrowserChanged, updateSettings, useApp } from '../app/client'
 import { composerText, setComposerText } from '../app/composerText'
 import { appendPicked, latestHumanTab } from '../app/designPick'
 import type { BrowserTabView, BrowserView, PendingSend } from '../app/platform'
@@ -65,9 +65,6 @@ export function BrowserSettings() {
         <p className="small muted">{t.browser.unavailable}</p>
       ) : (
         <>
-          <label className="small">
-            <input type="checkbox" checked={view.enabled} disabled={busy} onChange={(e) => void act(() => setBrowserEnabled(e.target.checked))} /> {t.browser.enable}
-          </label>
           <p className="small warning">{t.browser.terms}</p>
           <p className="small muted">{t.browser.cannot}</p>
           {view.enabled && (
@@ -158,6 +155,9 @@ export function BrowserSendBar() {
       browserStatus()
         .then((v) => {
           if (!alive) return
+          // 0.6.59：内蔵ブラウザは、いつも使える。エンジンが読む設定の写しを、設定の画面を開かなくても、そろえる
+          const app = useApp.getState()
+          if (v && app.loaded && v.enabled !== (app.settings.builtinBrowser === true)) updateSettings({ builtinBrowser: v.enabled })
           setPending(v?.pendingSends ?? [])
           if (v?.sendWaitSecs) setWaitSecs(v.sendWaitSecs)
         })

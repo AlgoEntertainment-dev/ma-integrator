@@ -34,6 +34,8 @@ export interface AppState extends CoreState {
   settingsOpen: boolean
   /** 0.6.31：設定の画面で、開いている項目 */
   settingsPage: SettingsPage
+  /** 0.6.59：API キーのページで、出して見せる会社（キーを登録していない会社は、ふだん出さない） */
+  keyReveal: string
   /** 記憶の一覧の画面を、開いているか */
   memoryOpen: boolean
   /** 会話の横に開いている、文書・表（会話の ID → 文書の番号。list は、一覧）。この画面だけが持つ */
@@ -64,6 +66,7 @@ const LOCAL_INITIAL = {
   currentId: null,
   settingsOpen: false,
   settingsPage: 'general' as SettingsPage,
+  keyReveal: '',
   memoryOpen: false,
   docView: {} as Record<string, string>,
   imageOpen: null as { convId: string; imageId: string } | null,
@@ -671,6 +674,8 @@ export const loadModels = (providerId: string): void => dispatch({ type: 'models
 /** 0.6.31：page を渡すと、その項目を開く（渡さないと、前に開いていた項目） */
 export const openSettings = (open: boolean, page?: SettingsPage): void => set(page ? { settingsOpen: open, settingsPage: page } : { settingsOpen: open })
 export const openSettingsPage = (page: SettingsPage): void => set({ settingsPage: page })
+/** 0.6.59：API キーのページを開き、その会社のキーの欄を出す */
+export const openKeySettings = (providerId?: string): void => set({ settingsOpen: true, settingsPage: 'keys', keyReveal: providerId ?? '' })
 
 /** 「契約だけで始める」：API キーを使わずに、席を組む */
 export const startWithSubscription = (convId: string, template: 'single' | 'team'): void => dispatch({ type: 'subscription_start', convId, template })
