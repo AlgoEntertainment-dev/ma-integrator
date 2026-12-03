@@ -16,6 +16,8 @@ export const EXCLUDE = [
   'ISSUES.md',
   'docs/progress.md',
   'docs/ui-review',
+  // 記事の下書き（持ち主が自分の名前で出す。【 】が残っている）
+  'docs/promo',
   // 登録した API キーの末尾4文字が写っている
   'docs/images/english-settings.png',
   // 自動の見張り（API キーを使う。テストは、外すワークフローを読む）

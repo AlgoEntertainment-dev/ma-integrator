@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { criteriaOf, isAgentSeat, isRunOpen, managerSetup, MAX_PLAY_CHECKS, MAX_TASK_IMAGES, MAX_TASK_MEDIA, MEDIA_NEEDS, prompts, userAttachments, type Entry, type Finishing, type Plan, type PlanError, type PlanTask, type Seat, type TaskState } from '../engine'
 import { t } from '../i18n'
 import { PHASES, accessRows, agentsMeantAsReviewers, browserAgentsFor, browserEstimates, criteriaRows, imageEstimates, mediaEstimates, needRows, nowDoing, toggleRevoked, phaseOf, planGraph, rejectionsOf, runSummary, timelineOf, type Doing, type SeatPart, type TimelineItem } from '../app/managerView'
+import { readableLog } from '../app/workLog'
 import { fmtCost } from './format'
 import { DraftArea } from './DraftText'
 import { approvePlan, canPlay, cancelPlan, decideCheckpoint, decideTask, editPlan, regeneratePlan, reviewLater, stop, useApp, usePlayCheckIn } from '../app/client'
@@ -104,9 +105,11 @@ function WorkLog({ log, planning }: { log: Entry[]; planning: boolean }) {
       <summary className="small muted">{t.board.workLog(log.length)}</summary>
       {open && (
         <div className="column">
-          {log.map((e) => (
-            <EntryView key={e.id} entry={e} />
-          ))}
+          {/* 0.6.63：AI が JSON で返した計画・判定は、読める形にして出す（形が分からないときは、元のまま） */}
+          {log.map((e) => {
+            const readable = e.status === 'done' ? readableLog(e.content) : undefined
+            return <EntryView key={e.id} entry={readable ? { ...e, content: readable } : e} />
+          })}
         </div>
       )}
     </details>

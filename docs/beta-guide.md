@@ -1,4 +1,4 @@
-# MA Integrator ベータ版の手引き（0.8.42） / Beta guide (0.8.42)
+# MA Integrator ベータ版の手引き（0.8.43） / Beta guide (0.8.43)
 
 <img src="../src-tauri/icons/128x128.png" width="64" height="64" alt="MA Integrator のアイコン / MA Integrator icon">
 
@@ -18,7 +18,8 @@
 - `MAIntegrator_x64-setup.exe`（[Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) に置いています。Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
 - **署名がありません。** 入れるときに Windows の警告が出ます（下の「入れ方」）。
 - **自動の更新はありません。** 新しい版は [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) に置きます。新しいインストーラーを上から入れてください（会話・設定・キーは残ります）。
-- **0.8.41 との違い：** 「API キー」のページで会社を探す欄から、「最初から」の札と点線の枠を外し、ほかのサービスと同じ形（✓ つき）にしました。
+- **0.8.42 との違い：** マネージャー型の「マネージャーの作業記録」で、計画・確かめ・レビューが、JSON のままではなく、読める形（作業ごとの指示と完成の条件、条件ごとの ✓✗ と根拠など）で出るようにしました。
+- **0.8.41 との違い（0.8.42 で）：** 「API キー」のページで会社を探す欄から、「最初から」の札と点線の枠を外し、ほかのサービスと同じ形（✓ つき）にしました。
 - **0.8.40 との違い（0.8.41 で）：** 入力欄の下の「記憶」「作業場所・予算」のボタンを、「ファイルを添付」と同じ形にして、そのすぐ横に並べました（前は、右の端に、違う形で離れていました）。
 - **0.8.39 との違い（0.8.40 で）：** 「記憶」と「作業場所・予算」のボタンを、上の AI の帯の右の端から、入力欄の下（「ファイルを添付」の並び）へ移しました。押すと、入力欄の上に開きます。
 - **0.8.38 との違い（0.8.39 で）：** 内蔵ブラウザは、いつも使えるようにしました（「使う」のチェックを無くしました。AI の作業者が使うのは、これまでどおり、計画で許したときだけです）。画像・音楽・3D・動画を作る会社の API キーの欄を、「画像・音楽・動画」のページから「API キー」のページへ移しました。「API キー」のページには、キーを登録した会社だけを出します（ほかの会社は、上の欄で名前を探して選ぶと出ます）。接続先を足すときの「モデルの名前」の欄は、モデルの一覧を出さないサービスのときだけ、「使うモデルの ID」として出します。
@@ -172,7 +173,8 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 - `MAIntegrator_x64-setup.exe` on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) page (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
 - **It is not signed.** Windows shows a warning when you install it (see "Install").
 - **There are no automatic updates.** New versions are put on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) page. Install the new installer over the old one (your conversations, settings and keys stay).
-- **Changes since 0.8.41:** In the provider search on the "API keys" page, the "built-in" tags and dashed borders are gone; those providers now look like the other services (with a ✓).
+- **Changes since 0.8.42:** In manager mode, the "Manager's work log" now shows plans, checks and reviews in a readable form (each task's instruction and done criteria, a ✓/✗ and the evidence for each criterion, and so on) instead of raw JSON.
+- **Changes in 0.8.42 (since 0.8.41):** In the provider search on the "API keys" page, the "built-in" tags and dashed borders are gone; those providers now look like the other services (with a ✓).
 - **Changes in 0.8.41 (since 0.8.40):** Below the message box, the "Memory" and "Workspace & budget" buttons now have the same shape as "Attach files" and sit right next to it (they used to be at the far right in a different shape).
 - **Changes in 0.8.40 (since 0.8.39):** The "Memory" and "Workspace & budget" buttons moved from the right end of the AI bar at the top to below the message box (next to "Attach files"). They open above the message box.
 - **Changes in 0.8.39 (since 0.8.38):** The built-in browser is now always available (the "Use" checkbox is gone; AI workers still use it only when the plan allows it). The API key fields for the providers that make images, music, 3D models and videos moved from the "Images, music and video" page to the "API keys" page. The "API keys" page now shows only providers that have a key (search a provider name at the top to show others). When adding a service, the "Model names" field now appears only for services that do not publish a model list, as "Model IDs to use".
