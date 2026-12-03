@@ -36,6 +36,7 @@ import { ModelPicker, confirmCliSeat } from './ModelPicker'
 import { SeatTools } from './Tools'
 import { MemoryChip, MemoryPanel } from './Memory'
 import { seatBarStatus } from '../app/seatTabs'
+import { cliSeatFixes, cliVariant, wantsWorker, type BillingOf } from '../app/cliFit'
 import { StatusMark, seatBarTone } from './StatusMark'
 
 // 会話の上の、細いバー：進め方と、席の並び。
@@ -62,6 +63,18 @@ function isUnpriced(seat: Seat, models: Record<string, ModelsState>): boolean {
 type SeatWarning = 'unpriced' | 'notIsolated' | 'keyBilled' | 'billingUnknown'
 
 /** 0.6.51：CLI・作業者の席の払い方（定額・従量・不明）。API の席と、一覧にまだ無いものは undefined */
+/** 0.6.58：CLI の、その形（読むだけ cli ／ 作業者 agent）の払い方（一覧に無ければ undefined） */
+const billingIn =
+  (models: Record<string, ModelsState>): BillingOf =>
+  (providerId, kind) => {
+    const found = models[providerId]?.list.find((m) => m.id === kind)
+    return found ? (found.billing ?? 'unknown') : undefined
+  }
+const hasModelIn =
+  (models: Record<string, ModelsState>) =>
+  (providerId: string, modelId: string): boolean =>
+    (models[providerId]?.list ?? []).some((m) => m.id === modelId)
+
 function seatBilling(seat: Pick<Seat, 'providerId' | 'modelId'>, models: Record<string, ModelsState>): Billing | undefined {
   if (seat.providerId !== CLI_PROVIDER_ID && seat.providerId !== AGENT_PROVIDER_ID) return undefined
   const list = models[seat.providerId]?.list ?? []
@@ -129,6 +142,12 @@ export function ControlPanel({ conv }: { conv: Conversation }) {
     if (added && openNew.current) setOpen(seatKey(added.id))
     openNew.current = false
   }, [conv.seats])
+
+  // 0.6.58：定額（CLI）の席の形（読むだけ／作業者）を、役目に合わせる（役目を変えた・席を足した・一覧が届いたとき）。実行中は変えない
+  useEffect(() => {
+    if (busy) return
+    for (const fix of cliSeatFixes(conv.mode, conv.seats, billingIn(models), hasModelIn(models))) updateSeat(conv.id, fix.seatId, { providerId: fix.providerId, modelId: fix.modelId })
+  }, [busy, conv.id, conv.mode, conv.seats, models])
 
   const choice = choiceOf(conv.mode, conv.seats.length)
   const seat = conv.seats.find((s) => seatKey(s.id) === open)
@@ -649,28 +668,28 @@ function SeatPanel({ conv, seat }: { conv: Conversation; seat: Seat }) {
   const planSeat = seat.providerId === CLI_PROVIDER_ID || seat.providerId === AGENT_PROVIDER_ID
   const planKind = planSeat ? seat.modelId.split(':')[0] : ''
   const billing = seatBilling(seat, models)
-  const billingOf = (providerId: string, kind: string): Billing | undefined => {
-    const found = models[providerId]?.list.find((m) => m.id === kind)
-    return found ? (found.billing ?? 'unknown') : undefined
-  }
+  const billingOf = billingIn(models)
+  // 0.6.58：この席の役目が「作業」なら、作業者の形（ファイルを直す）。ほかは、読むだけの形
+  const worker = wantsWorker(conv.mode, conv.seats, seat.id)
   const baseKinds = (providerId: string): string[] => {
     const ids = (models[providerId]?.list ?? []).map((m) => m.id).filter((id) => !id.includes(':'))
     if (seat.providerId === providerId && planKind && !ids.includes(planKind)) ids.push(planKind)
     return ids
   }
-  const cliKinds = baseKinds(CLI_PROVIDER_ID).filter((k) => billingOf(CLI_PROVIDER_ID, k) !== 'key')
-  const agentKinds = baseKinds(AGENT_PROVIDER_ID).filter((k) => billingOf(AGENT_PROVIDER_ID, k) !== 'key')
-  const keyCli = [
-    ...baseKinds(CLI_PROVIDER_ID)
-      .filter((k) => billingOf(CLI_PROVIDER_ID, k) === 'key')
-      .map((k) => ({ providerId: CLI_PROVIDER_ID, kind: k })),
-    ...baseKinds(AGENT_PROVIDER_ID)
-      .filter((k) => billingOf(AGENT_PROVIDER_ID, k) === 'key')
-      .map((k) => ({ providerId: AGENT_PROVIDER_ID, kind: k })),
-  ]
+  // 0.6.58：CLI は1つずつだけ並べる（形は、役目から決める）。定額の欄は API キーで動かない形、従量の欄は API キーで動く形
+  const allKinds = [...new Set([...baseKinds(CLI_PROVIDER_ID), ...baseKinds(AGENT_PROVIDER_ID)])]
+  const planChoices = allKinds.flatMap((kind) => {
+    const providerId = cliVariant(kind, worker, billingOf, false)
+    return providerId ? [{ providerId, kind }] : []
+  })
+  const keyCli = allKinds.flatMap((kind) => {
+    const providerId = cliVariant(kind, worker, billingOf, true)
+    return providerId ? [{ providerId, kind }] : []
+  })
   const kindLabel = (k: string): string => (AGENT_LABEL as Record<string, string>)[k] ?? k
-  const planValue = planSeat && planKind && billing !== 'key' ? `${seat.providerId}:${planKind}` : ''
-  const apiValue = planSeat ? (planKind && billing === 'key' ? `${seat.providerId}:${planKind}` : '') : seat.providerId
+  const planValue = planSeat && planKind && billing !== 'key' ? (planChoices.find((c) => c.kind === planKind) ? planKind : '') : ''
+  const keyPick = keyCli.find((c) => c.kind === planKind)
+  const apiValue = planSeat ? (planKind && billing === 'key' && keyPick ? `${keyPick.providerId}:${planKind}` : '') : seat.providerId
   const choosePlan = (value: string): void => {
     const at = value.indexOf(':')
     const next = { providerId: value.slice(0, at), modelId: value.slice(at + 1) }
@@ -695,30 +714,24 @@ function SeatPanel({ conv, seat }: { conv: Conversation; seat: Seat }) {
           <span className="seat-field-label" title={t.seats.fieldCliHint}>
             {t.seats.fieldCli}
           </span>
-          <select aria-label={t.seats.fieldCli} title={t.seats.fieldCliHint} value={planValue} onChange={(e) => choosePlan(e.target.value)}>
+          <select
+            aria-label={t.seats.fieldCli}
+            title={t.seats.fieldCliHint}
+            value={planValue}
+            onChange={(e) => {
+              const pick = planChoices.find((c) => c.kind === e.target.value)
+              if (pick) choosePlan(`${pick.providerId}:${pick.kind}`)
+            }}
+          >
             <option value="" disabled>
               {t.seats.fieldNone}
             </option>
-            {cliKinds.length > 0 && (
-              <optgroup label={t.seats.cliGroupAnswer}>
-                {cliKinds.map((k) => (
-                  <option key={k} value={`${CLI_PROVIDER_ID}:${k}`}>
-                    {kindLabel(k)}
-                    {billingOf(CLI_PROVIDER_ID, k) === 'unknown' ? t.seats.billingUnknownMark : ''}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {agentKinds.length > 0 && (
-              <optgroup label={t.seats.cliGroupWork}>
-                {agentKinds.map((k) => (
-                  <option key={k} value={`${AGENT_PROVIDER_ID}:${k}`}>
-                    {kindLabel(k)}
-                    {billingOf(AGENT_PROVIDER_ID, k) === 'unknown' ? t.seats.billingUnknownMark : ''}
-                  </option>
-                ))}
-              </optgroup>
-            )}
+            {planChoices.map(({ providerId, kind }) => (
+              <option key={kind} value={kind}>
+                {kindLabel(kind)}
+                {billingOf(providerId, kind) === 'unknown' ? t.seats.billingUnknownMark : ''}
+              </option>
+            ))}
           </select>
           <span className="seat-field-label" title={t.seats.fieldApiHint}>
             {t.seats.fieldApi}
@@ -740,9 +753,8 @@ function SeatPanel({ conv, seat }: { conv: Conversation; seat: Seat }) {
             {keyCli.length > 0 && (
               <optgroup label={t.seats.keyCliGroup}>
                 {keyCli.map(({ providerId, kind }) => (
-                  <option key={`${providerId}:${kind}`} value={`${providerId}:${kind}`}>
+                  <option key={kind} value={`${providerId}:${kind}`}>
                     {kindLabel(kind)}
-                    {providerId === AGENT_PROVIDER_ID ? t.seats.keyCliWorker : t.seats.keyCliAnswer}
                   </option>
                 ))}
               </optgroup>
@@ -751,6 +763,8 @@ function SeatPanel({ conv, seat }: { conv: Conversation; seat: Seat }) {
           <span className="seat-field-label">{t.seats.model}</span>
           <ModelPicker convId={convId} seat={seat} kind={planSeat ? planKind : undefined} />
         </div>
+        {/* 0.6.58：CLI の席は、役目から決めた動き方を、1行で見せる */}
+        {planSeat && planKind && <div className="seat-meta small muted">{seat.providerId === AGENT_PROVIDER_ID ? t.seats.cliFormWorker : t.seats.cliFormAnswer}</div>}
         <div className="seat-meta small muted">
           {state?.status === 'idle' && t.seats.keyNeededForModels}
           {state?.status === 'loading' && t.seats.modelsLoading}

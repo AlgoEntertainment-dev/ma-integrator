@@ -95,12 +95,11 @@ export const en: Messages = {
     fieldCliHint: 'Runs on your monthly plan (a CLI signed in on this PC). No dollar charges',
     fieldApi: 'Pay per use (API)',
     fieldApiHint: 'Charged for what you use (API key)',
-    cliGroupAnswer: 'Answers only (read-only)',
-    cliGroupWork: 'Workers (edit files)',
+    // 0.6.58: how a CLI seat runs comes from its role ("Worker" edits files; others read only)
+    cliFormWorker: 'This seat has the worker role, so it edits files (in a working copy of the workspace).',
+    cliFormAnswer: 'Answers read-only (it does not edit files). Give it the worker role to have it edit files.',
     fieldNone: '—',
     keyCliGroup: 'CLIs that run on an API key',
-    keyCliAnswer: ' (answers only)',
-    keyCliWorker: ' (worker)',
     billingUnknownMark: ' (plan not confirmed)',
     keyMeta: 'Runs on an API key. You are charged for what you use (this app cannot count the amount, and the budget limit does not stop it)',
     unknownMeta: 'Could not confirm whether this runs on your plan (sign-in) or on an API key (charged). Check how the CLI is signed in',
@@ -1414,8 +1413,8 @@ export const en: Messages = {
       notLoggedIn: 'Not signed in',
       // 0.6.30: Antigravity CLI has no official command to check the sign-in (it is found out when called)
       loginAtCall: 'Sign-in status unknown (sign in with "Sign in"; it is also checked when called)',
-      // 0.6.57: a CLI whose sign-in cannot be checked in advance (GitHub Copilot CLI), where the user pressed "Done" in the guide
-      loginConfirmed: 'Signed in (you pressed "Done"; it is also checked when called)',
+      // 0.6.58: a CLI whose sign-in cannot be checked in advance (GitHub Copilot CLI), which answered when tried once in the guide
+      loginVerified: 'Signed in (plan; it answered when tried)',
       relogin: 'Sign in again',
       loggedIn: 'Signed in (plan)',
       loggedInKey: 'Signed in (API key — charges apply)',
@@ -1452,7 +1451,7 @@ export const en: Messages = {
       copilot: {
         about: 'The CLI (copilot) of GitHub Copilot. The GitHub terms and the Copilot additional terms apply',
         note: 'GitHub’s docs describe running it headless from scripts and automation. It uses your plan’s AI credits (by usage). On Free and individual plans, what you send may be used to improve models (you can turn this off in GitHub settings)',
-        loginAtCall: 'The sign-in cannot be checked in advance (Copilot CLI has no command for it). Sign in with "Sign in", then press "Done"',
+        loginAtCall: 'Not checked yet (Copilot CLI has no command to check the sign-in). Sign in with "Sign in", then check with "Try it"',
       },
       // 0.6.34: Grok Build and Muse Code (seats without turning anything on; the owner's decision)
       grok: {
@@ -1488,9 +1487,16 @@ export const en: Messages = {
           muse: 'Sign in with your Meta account in the browser and approve (this is separate from the Muse website sign-in).',
         } as Partial<Record<string, string>>,
         check: 'When you have signed in, come back to this app. It checks automatically.',
-        checkManual: 'This CLI cannot be checked in advance. When you have signed in, press "Done".',
+        checkManual: 'This CLI has no command to check the sign-in. When you have signed in, press "Try it". It asks "1+1?" once and checks that an answer comes back (this uses your plan once).',
         checkNow: 'Check now',
-        finished: 'Done',
+        tryNow: 'Try it',
+        trying: 'Trying…',
+        tryPolicy:
+          'You are signed in, but the Copilot settings (or plan) of your GitHub account do not allow Copilot CLI. On the GitHub Copilot settings page, check your plan and whether "Copilot CLI" is allowed (you change it yourself).',
+        tryPolicyOpen: 'Open the GitHub Copilot settings',
+        tryLogin: 'Not signed in yet. Go on signing in in the terminal.',
+        tryTimeout: 'No answer came back in time. Try again.',
+        tryFailed: 'No answer came back. Try again, or start "copilot" in a terminal to check that it works.',
         notYet: 'Not signed in yet. Go on signing in in the terminal.',
         needPayment: 'Your Meta account needs a payment method ("Open the Meta page" above).',
         ready: (name: string) => `Signed in. ${name} is ready to use.`,

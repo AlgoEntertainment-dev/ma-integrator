@@ -665,6 +665,45 @@ pub struct CliStatus {
     pub need: Option<String>,
 }
 
+/// 0.6.58：ログインを前もって確かめられない CLI（GitHub Copilot CLI）が、本当に動くかを、1回だけ聞いて確かめた結果。
+/// CLI の出力そのものは返さない（メールアドレスなどが入ることがある）。reason：policy＝アカウントの設定・契約で CLI が使えない ／
+/// login＝ログインしていない ／ timeout＝時間切れ ／ failed＝そのほか
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CliTry {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// 0.6.58：試すときの指示（答えは「2」だけ。道具は使わない）
+pub const TRY_PROMPT: &str = "1+1は？数字だけで答えてください。道具は使わないでください。";
+
+/// 0.6.58：試せる CLI（確かめる公式のコマンドが無いもの。いまは GitHub Copilot CLI だけ）
+pub fn can_try(kind: AgentKind) -> bool {
+    kind == AgentKind::Copilot
+}
+
+/// 0.6.58：試した結果を読む。答えに「2」があれば動いた。2026-12-03 に、この PC の Copilot CLI 1.0.118 で、
+/// 「Error: Access denied by policy settings」（Copilot の設定・契約で CLI が使えない）が出た
+pub fn read_try(outcome: &CliChatOutcome) -> CliTry {
+    let text = format!("{}\n{}", outcome.lines.join("\n"), outcome.stderr).to_ascii_lowercase();
+    let answered = outcome.lines.iter().any(|l| l.contains('2'));
+    if outcome.exit_code == Some(0) && !outcome.timed_out && answered {
+        return CliTry { ok: true, reason: None };
+    }
+    let reason = if text.contains("policy") || text.contains("subscription does not include") {
+        "policy"
+    } else if ["not logged in", "not authenticated", "please log in", "login required", "copilot login"].iter().any(|w| text.contains(w)) {
+        "login"
+    } else if outcome.timed_out {
+        "timeout"
+    } else {
+        "failed"
+    };
+    CliTry { ok: false, reason: Some(reason.into()) }
+}
+
 /// ログインの状態を確かめるコマンド（各 CLI の公式のもの）
 pub fn status_args(kind: AgentKind) -> Option<&'static [&'static str]> {
     match kind {
@@ -1283,6 +1322,21 @@ Available models:
         }
         // ログイン：Copilot は確かめるコマンドが無い（呼んだときに分かる）。Kiro は whoami
         assert_eq!(status_args(AgentKind::Copilot), None);
+        // 0.6.58：Copilot CLI は、1回だけ聞いて確かめる（出力は、この PC の Copilot CLI 1.0.118 で実際に出たもの）
+        assert!(can_try(AgentKind::Copilot) && !can_try(AgentKind::Claude));
+        let out = |code: Option<i32>, lines: &[&str], stderr: &str, timed_out: bool| CliChatOutcome {
+            lines: lines.iter().map(|l| l.to_string()).collect(),
+            exit_code: code,
+            timed_out,
+            stderr: stderr.into(),
+            ..Default::default()
+        };
+        assert_eq!(read_try(&out(Some(0), &["2"], "", false)), CliTry { ok: true, reason: None });
+        let policy = "Error: Access denied by policy settings (Request ID: X)\nYour Copilot CLI policy setting may be preventing access.";
+        assert_eq!(read_try(&out(Some(1), &[], policy, false)).reason.as_deref(), Some("policy"));
+        assert_eq!(read_try(&out(Some(1), &["Error: not logged in. Run copilot login"], "", false)).reason.as_deref(), Some("login"));
+        assert_eq!(read_try(&out(None, &[], "", true)).reason.as_deref(), Some("timeout"));
+        assert_eq!(read_try(&out(Some(0), &["分かりません"], "", false)).reason.as_deref(), Some("failed"));
         // 0.6.57：Antigravity CLI は、公式の models で見分ける（出力は、この PC の agy で実際に出たもの）
         assert_eq!(status_args(AgentKind::Antigravity), Some(&["models"][..]));
         let agy = "Fetching available models...\ngemini-4-neon-high\tGemini 4 Neon (High)\n";

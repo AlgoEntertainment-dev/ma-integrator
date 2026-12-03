@@ -94,12 +94,11 @@ export const ja = {
     fieldCliHint: '月額の契約の枠で動きます（この PC でログインしてある CLI）。ドルの料金はかかりません',
     fieldApi: '従量（API）',
     fieldApiHint: '使ったぶんだけ料金がかかります（API キー）',
-    cliGroupAnswer: '読むだけで答える',
-    cliGroupWork: '作業者（ファイルを直す）',
+    // 0.6.58：CLI の席の動き方は、役目から決める（「作業」の役目はファイルを直す。ほかは読むだけ）
+    cliFormWorker: '作業の役目なので、ファイルを直して作業します（作業場所の作業用のコピーで）。',
+    cliFormAnswer: '読むだけで答えます（ファイルは直しません）。「作業」の役目にすると、ファイルを直して作業します。',
     fieldNone: '—',
     keyCliGroup: 'API キーで動く CLI',
-    keyCliAnswer: '（読むだけで答える）',
-    keyCliWorker: '（作業者）',
     billingUnknownMark: '（定額か不明）',
     keyMeta: 'API キーで動きます。使ったぶんだけ料金がかかります（このアプリでは金額を数えられず、予算の上限でも止まりません）',
     unknownMeta: '定額（契約のログイン）か、API キー（料金がかかる）かを、確かめられませんでした。その CLI のログインを確かめてください',
@@ -1419,8 +1418,8 @@ export const ja = {
       notLoggedIn: 'ログインしていません',
       // 0.6.30：Antigravity CLI は、ログインを確かめる公式のコマンドが無い（呼んだときに分かる）
       loginAtCall: 'ログインの状態が分かりません（「ログインする」でログインします。呼んだときにも確かめます）',
-      // 0.6.57：ログインを前もって確かめられない CLI（GitHub Copilot CLI）で、利用者が手引きの「終わった」を押したもの
-      loginConfirmed: 'ログインしました（あなたが「終わった」を押しました。呼んだときにも確かめます）',
+      // 0.6.58：ログインを前もって確かめられない CLI（GitHub Copilot CLI）を、手引きの「動くか試す」で、1回聞いて動いたもの
+      loginVerified: 'ログイン済み（契約。試して動きました）',
       relogin: 'ログインし直す',
       loggedIn: 'ログイン済み（契約）',
       loggedInKey: 'ログイン済み（API キー。料金がかかります）',
@@ -1457,7 +1456,7 @@ export const ja = {
       copilot: {
         about: 'GitHub の Copilot の CLI（copilot）。GitHub の規約と、Copilot の追加の規約が当たります',
         note: 'GitHub の文書が、スクリプトや自動化から、画面なしで動かすことを案内しています。契約の AI クレジット（使った量）から使います。Free や個人のプランでは、送った内容が、モデルの改善に使われることがあります（GitHub の設定で止められます）',
-        loginAtCall: 'ログインの状態は、前もって確かめられません（Copilot CLI に、確かめるコマンドが無いため）。「ログインする」でログインし、終わったら「終わった」を押します',
+        loginAtCall: 'まだ確かめていません（Copilot CLI には、ログインを確かめるコマンドがありません）。「ログインする」でログインし、「動くか試す」で確かめます',
       },
       // 0.6.34：Grok Build・Muse Code（設定なしで席にできる。持ち主の判断）
       grok: {
@@ -1493,9 +1492,16 @@ export const ja = {
           muse: 'ブラウザで、Meta のアカウントでログインして承認します（ウェブの Muse のログインとは別です）。',
         } as Partial<Record<string, string>>,
         check: 'ログインが終わったら、このアプリに戻ってください。自動で確かめます。',
-        checkManual: 'この CLI は、ログインを前もって確かめられません。ログインが終わったら、「終わった」を押してください。',
+        checkManual: 'この CLI には、ログインを確かめるコマンドがありません。ログインが終わったら「動くか試す」を押します。1回だけ「1+1は？」と聞いて、答えが返るかを確かめます（契約の枠を1回使います）。',
         checkNow: 'いま確かめる',
-        finished: '終わった',
+        tryNow: '動くか試す',
+        trying: '試しています…',
+        tryPolicy:
+          'ログインはできていますが、GitHub のアカウントの Copilot の設定（または契約）で、Copilot CLI が使えません。GitHub の Copilot の設定のページで、契約と「Copilot CLI」が使えるかを確かめてください（変えるのは、あなたです）。',
+        tryPolicyOpen: 'GitHub の Copilot の設定を開く',
+        tryLogin: 'まだログインしていません。ターミナルで、ログインを進めてください。',
+        tryTimeout: '時間内に答えが返りませんでした。もう一度試してください。',
+        tryFailed: '答えが返りませんでした。もう一度試すか、ターミナルで「copilot」を起動して、使えるかを確かめてください。',
         notYet: 'まだログインしていません。ターミナルで、ログインを進めてください。',
         needPayment: 'Meta のアカウントに、支払い方法の登録が要ります（上の「Meta のページを開く」から）。',
         ready: (name: string) => `ログインできました。${name} を使えます。`,

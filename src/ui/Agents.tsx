@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SIDE_SLOT_ID, useSplitView } from '../app/layout'
 import { TerminalButton } from './Terminal'
-import { AGENT_APP_KEY_KINDS, cliBilling, isSeatOnlyAgentKind, AGENT_INSTALL_COMMAND, AGENT_KINDS, AGENT_LABEL, AGENT_LIMITS, CLI_LIMITS, CLI_SEAT_KINDS, GOOGLE_OPT_IN_CLI_SEAT_KINDS, LOGIN_AT_CALL_CLI_SEAT_KINDS, OPT_IN_CLI_SEAT_KINDS, type CliSeatKind, type CliStatus, AGENT_NEEDS_KEY_AUTH, AGENT_REPORTS_COST, agentKindOf, commentStatus, INTEGRATION_KEY, hasPendingRecovery, isAgentSeat, isRunOpen, type AgentKind, type PlanTask, type Seat, type TaskState, type TaskAgentInfo } from '../engine'
+import { AGENT_APP_KEY_KINDS, cliBilling, isSeatOnlyAgentKind, AGENT_INSTALL_COMMAND, AGENT_KINDS, AGENT_LABEL, AGENT_LIMITS, CLI_LIMITS, CLI_SEAT_KINDS, GOOGLE_OPT_IN_CLI_SEAT_KINDS, LOGIN_AT_CALL_CLI_SEAT_KINDS, OPT_IN_CLI_SEAT_KINDS, type CliSeatKind, type CliStatus, type CliTry, AGENT_NEEDS_KEY_AUTH, AGENT_REPORTS_COST, agentKindOf, commentStatus, INTEGRATION_KEY, hasPendingRecovery, isAgentSeat, isRunOpen, type AgentKind, type PlanTask, type Seat, type TaskState, type TaskAgentInfo } from '../engine'
 import { PlaySettings } from './Play'
 import { MakePrButton, PrPanel } from './PullRequest'
 import { t } from '../i18n'
@@ -19,6 +19,7 @@ import {
   cliInstallLines,
   cliLogin,
   cliStatus,
+  cliTry,
   openExternal,
   openLink,
   canEditAgents,
@@ -375,18 +376,21 @@ function CliSeatSettings({
         if (searching) state = t.agents.cli.checking
         else if (!isFound) state = t.agents.cli.notInstalled
         else if (!isRegistered) state = isSeatOnlyAgentKind(kind) ? t.agents.cli.notRegisteredSeatOnly : t.agents.cli.notRegistered
-        else if (loginAtCall && (status?.loggedIn ?? null) === null && confirmed.includes(kind)) state = t.agents.cli.loginConfirmed
+        else if (loginAtCall && (status?.loggedIn ?? null) === null && confirmed.includes(kind)) state = t.agents.cli.loginVerified
         else if (loginAtCall && (status?.loggedIn ?? null) === null) state = info ? info.loginAtCall : t.agents.cli.loginAtCall
         else if (!status) state = checking ? t.agents.cli.checking : t.agents.cli.unknown
         // 0.6.56：「（契約）」と出すのは、定額と分かるときだけ（Grok Build・Muse Code などは、分からないと出す）
         else if (status.loggedIn === true) state = loggedInText(kind, status)
         else if (status.loggedIn === false) state = t.agents.cli.notLoggedIn
         else state = t.agents.cli.unknown
+        // 0.6.58：持ち主の「ログイン済(使用可能)なら色緑にして」。API キーのログイン（料金がかかる）は、注意の色
+        const usable = isRegistered && (status?.loggedIn === true || (loginAtCall && (status?.loggedIn ?? null) === null && confirmed.includes(kind)))
+        const stateClass = !usable ? '' : status?.loggedIn === true && cliBilling(kind, status.method) === 'key' ? ' warning' : ' cli-state-ok'
         return (
           <Fragment key={kind}>
           <div className="key-row cli-seat-row">
             <span>
-              <strong>{AGENT_LABEL[kind]}</strong> <span className="small">{state}</span>
+              <strong>{AGENT_LABEL[kind]}</strong> <span className={`small${stateClass}`}>{state}</span>
               {kind === 'antigravity' && <span className="small muted block">{t.agents.cli.google.antigravity.about}</span>}
               {kind === 'antigravity' && <span className="small muted block">{t.agents.cli.google.antigravity.note}</span>}
               {info && <span className="small muted block">{info.about}</span>}
@@ -471,10 +475,14 @@ const isGuideKind = (kind: AgentKind): boolean => (PLAN_ROW_KINDS as readonly st
 /** 0.6.56：ログインを前もって確かめる公式のコマンドが無い CLI（ログインは、呼んだときに分かる）。0.6.57：Antigravity CLI は、公式の agy models で確かめる */
 const UNCHECKABLE_LOGIN_KINDS: readonly AgentKind[] = ['copilot']
 /**
- * 0.6.57：確かめられない CLI で、利用者が手引きの「終わった」を押したもの（この PC の画面の覚え。持ち主の「Copilotもログインするとか色々チェックつくのに使えますにならん」）。
- * 席の欄に「ログインしました（あなたの確認）」と出し、青い「ログインする」を「ログインし直す」にする。本当のログインは、呼んだときに確かめる
+ * 0.6.58：確かめるコマンドが無い CLI を、手引きの「動くか試す」で1回聞いて、答えが返ったもの（この PC の画面の覚え）。
+ * 席の欄に「ログイン済み（契約。試して動きました）」と緑で出し、青い「ログインする」を「ログインし直す」にする。
+ * 0.6.57 は「終わった」を押しただけで「ログインしました」と出していた。持ち主の Copilot は、ログインできていても、
+ * GitHub の設定で CLI が断られていた（Access denied by policy settings）ので、試して動いたときだけにした（覚えの名前も変えて、前の覚えは使わない）
  */
-const LOGIN_CONFIRMED_KEY = 'maic.cliLoginConfirmed'
+const LOGIN_CONFIRMED_KEY = 'maic.cliVerified'
+/** 0.6.58：GitHub の Copilot の設定のページ（CLI 自身が「visit your Copilot settings」と案内する宛先。開く前に、宛先を見せて確かめる） */
+const COPILOT_SETTINGS_URL = 'https://github.com/settings/copilot'
 function loginConfirmedKinds(): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(LOGIN_CONFIRMED_KEY) ?? '[]')
@@ -514,6 +522,24 @@ function LoginGuide({ kind, onStatus, onConfirmed, onClose }: { kind: AgentKind;
   // Muse Code は、支払い方法が無いと、ログインの直後に CLI が外す。先に、登録してあるかを利用者に聞く
   const [paymentOk, setPaymentOk] = useState(kind !== 'muse')
   const [manualDone, setManualDone] = useState(false)
+  const [trying, setTrying] = useState(false)
+  const [tryReason, setTryReason] = useState<CliTry['reason'] | null>(null)
+  const tryOnce = async (): Promise<void> => {
+    setTrying(true)
+    setTryReason(null)
+    setError('')
+    try {
+      const result = await cliTry(kind)
+      setLoginConfirmed(kind, result.ok)
+      onConfirmed?.()
+      if (result.ok) setManualDone(true)
+      else setTryReason(result.reason ?? 'failed')
+    } catch (err) {
+      setError(fmtError(String(err)))
+    } finally {
+      setTrying(false)
+    }
+  }
   const [error, setError] = useState('')
   const busy = useRef(false)
   const started = useRef(false)
@@ -632,26 +658,30 @@ function LoginGuide({ kind, onStatus, onConfirmed, onClose }: { kind: AgentKind;
                   {checking ? t.agents.cli.checking : g.checkNow}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => {
-                    setManualDone(true)
-                    setLoginConfirmed(kind, true)
-                    onConfirmed?.()
-                  }}
-                >
-                  {g.finished}
+                <button type="button" className="primary" disabled={trying} onClick={() => void tryOnce()}>
+                  {trying ? g.trying : g.tryNow}
                 </button>
               )}
             </span>
           )}
           {checkable && opened && status && !loggedIn && !checking && <span className="small warning block">{status.need === 'payment' ? g.needPayment : g.notYet}</span>}
+          {!checkable && tryReason && !trying && (
+            <span className="small warning block">
+              {tryReason === 'policy' ? g.tryPolicy : tryReason === 'login' ? g.tryLogin : tryReason === 'timeout' ? g.tryTimeout : g.tryFailed}
+              {tryReason === 'policy' && (
+                <span className="login-guide-actions">
+                  <button type="button" onClick={() => openLink(COPILOT_SETTINGS_URL)}>
+                    {g.tryPolicyOpen}
+                  </button>
+                </span>
+              )}
+            </span>
+          )}
         </li>
       </ol>
       {loggedIn && status && cliBilling(kind, status.method) === 'key' && <div className="small warning">{g.keyWarning}</div>}
-      {loggedIn && status && cliBilling(kind, status.method) !== 'key' && <div className="small">{g.ready(name)}</div>}
-      {manualDone && <div className="small">{g.readyAtCall(name)}</div>}
+      {loggedIn && status && cliBilling(kind, status.method) !== 'key' && <div className="small cli-state-ok">{g.ready(name)}</div>}
+      {manualDone && <div className="small cli-state-ok">{g.ready(name)}</div>}
       {done && status && cliBilling(kind, status.method) === 'unknown' && <div className="small warning">{g.billingUnknown}</div>}
       {error && <div className="error-text small">{error}</div>}
       <div className="login-guide-actions">

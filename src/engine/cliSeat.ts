@@ -174,6 +174,12 @@ export interface CliStatus {
   need?: 'payment'
 }
 
+/** 0.6.58：確かめるコマンドが無い CLI（GitHub Copilot CLI）を、1回だけ聞いて確かめた結果。reason：policy・login・timeout・failed */
+export interface CliTry {
+  ok: boolean
+  reason?: 'policy' | 'login' | 'timeout' | 'failed'
+}
+
 /** CLI を動かす口（デスクトップ版の Rust 側） */
 export interface CliSeatHost {
   chat(input: CliChatInput): Promise<CliChatOutcome>

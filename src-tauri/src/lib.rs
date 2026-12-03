@@ -1009,6 +1009,14 @@ fn cli_login(window: WebviewWindow, state: State<'_, AppState>, kind: agents::Ag
     state.host.cli_login(kind)
 }
 
+/// 0.6.58：ログインを前もって確かめられない CLI（GitHub Copilot CLI）が動くかを、1回だけ聞いて確かめる。画面の窓からだけ（人がボタンを押したときだけ）
+#[tauri::command]
+async fn cli_try(window: WebviewWindow, state: State<'_, AppState>, kind: agents::AgentKind) -> Result<agents::cli_seat::CliTry, String> {
+    require_main(&window)?;
+    let host = state.host.clone();
+    tauri::async_runtime::spawn_blocking(move || host.cli_try(kind)).await.map_err(|_| "cli_failed".to_string())?
+}
+
 /// 0.6.41：入っていない CLI を、公式の入れ方で、新しいターミナルで入れる（人がボタンを押したときだけ。動かす1行は、決まった表から）
 #[tauri::command]
 fn cli_install(window: WebviewWindow, kind: agents::AgentKind) -> Result<(), String> {
@@ -2164,6 +2172,7 @@ pub fn run() {
             check_close,
             cli_status,
             cli_login,
+            cli_try,
             agent_stop,
             agent_integrate,
             agent_revert_integration,

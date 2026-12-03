@@ -204,6 +204,8 @@ export function devAgents(options: DevAgentsOptions = {}): DevAgents {
       async cliLogin(kind) {
         setTimeout(() => signedIn.add(kind), 3000)
       },
+      // 0.6.58：開発用の見本：ログインしたことにしてあれば、動いたことにする
+      cliTry: async (kind) => (signedIn.has(kind) ? { ok: true } : { ok: false, reason: 'login' as const }),
       commands: async (convId) => commandsOf(convId),
       // 開発用の見本：使える Linux が1つ、足りないものがある Linux が1つ
       wslStatus: async () => [

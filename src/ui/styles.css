@@ -1582,6 +1582,11 @@ button.link {
 .login-guide-step.done::marker {
   content: '✓ ';
 }
+/* 0.6.58：使える状態（ログイン済み）の文字は緑 */
+.cli-state-ok {
+  color: var(--ok-text);
+  font-weight: 600;
+}
 .login-guide-actions {
   display: flex;
   flex-wrap: wrap;

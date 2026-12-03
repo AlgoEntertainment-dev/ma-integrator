@@ -38,7 +38,7 @@ import type {
   WorkspaceInfo,
   WslStatus,
 } from '../app/platform'
-import type { AgentCommandResult, AgentRunResult, AttachmentRef, CliChatOutcome, CliSeatHost, CliStatus, FileExcerpt, IntegrationBuild, IntegrationCheck } from '../engine'
+import type { AgentCommandResult, AgentRunResult, AttachmentRef, CliChatOutcome, CliSeatHost, CliStatus, CliTry, FileExcerpt, IntegrationBuild, IntegrationCheck } from '../engine'
 import type { McpAdminApi, McpPlatform, McpServerView } from '../app/mcp'
 import type { CoreCommand, CoreEvent } from '../app/protocol'
 import type { Conversation } from '../app/types'
@@ -405,6 +405,7 @@ export const tauriAgentAdmin: AgentAdminApi = {
   // 0.6.56：kind を渡すと、その CLI だけを確かめる（ログインの手引きが、待つあいだに確かめる）
   cliStatus: (kind) => invoke<CliStatus[]>('cli_status', { kind: kind ?? null }),
   cliLogin: (kind) => invoke<void>('cli_login', { kind }),
+  cliTry: (kind) => invoke<CliTry>('cli_try', { kind }),
   cliInstall: (kind) => invoke<void>('cli_install', { kind }),
   cliInstallLines: () => invoke<{ kind: string; command: string }[]>('cli_install_lines'),
   playFolder: (runId, taskId) => invoke<void>('play_folder', { runId, taskId }),

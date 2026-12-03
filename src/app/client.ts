@@ -3,7 +3,7 @@ import { create } from 'zustand'
 
 /** 0.6.31：設定の画面の項目（左の一覧） */
 export type SettingsPage = 'general' | 'plan' | 'keys' | 'agents' | 'tools' | 'mcp' | 'media' | 'limits' | 'data' | 'about'
-import type { AgentKind, CliStatus, ModeConfig, NoteSection, Plan, RecoveryChoice, Seat, UnverifiedDecision } from '../engine'
+import type { AgentKind, CliStatus, CliTry, ModeConfig, NoteSection, Plan, RecoveryChoice, Seat, UnverifiedDecision } from '../engine'
 import type { AttachmentRef } from '../engine'
 import { AGENT_VIEWS, IMAGE_VIEWS, keepRecent } from './viewCache'
 import type { AgentAdminApi, AgentInfo, BrowserView, ControlAdminApi, DataAdminApi, PreviousDataApi, EnvView, FilesApi, KeyApi, KeyStatus, PickResult, PickView, SharedConfig, SharedView, TerminalApi, ToolsView, Transport, WorkspaceCommands, WorkspaceInfo, WslStatus } from './platform'
@@ -512,6 +512,8 @@ export async function pickFirstSeat(): Promise<void> {
 }
 /** その CLI のログインのコマンドを、新しいターミナルで開く（ログインそのものは、利用者がする） */
 export const cliLogin = (kind: AgentKind): Promise<void> => agentAdmin?.cliLogin?.(kind) ?? Promise.resolve()
+/** 0.6.58：確かめるコマンドが無い CLI（GitHub Copilot CLI）が動くかを、1回だけ聞いて確かめる */
+export const cliTry = (kind: AgentKind): Promise<CliTry> => agentAdmin?.cliTry?.(kind) ?? Promise.resolve({ ok: false, reason: 'failed' })
 /** 0.6.41：入っていない CLI を、公式の入れ方で、新しいターミナルで入れる（人が押したときだけ） */
 export const cliInstall = (kind: AgentKind): Promise<void> => agentAdmin?.cliInstall?.(kind) ?? Promise.resolve()
 /** 0.6.41：この PC で使える、公式の入れ方の1行（種類ごと） */

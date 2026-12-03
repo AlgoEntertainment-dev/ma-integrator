@@ -1,7 +1,7 @@
 import type { CustomProviderDef } from '../providers/custom'
 import type { PlayPlatform } from './play'
 import type { Catalog } from '../catalog'
-import type { AgentCommandResult, AgentJob, AgentKind, AgentRunResult, AttachmentRef, CliSeatHost, CliStatus, FileExcerpt, IntegrationBuild, IntegrationCheck, LargeFile, PlaceFile, Provider, SeatFile } from '../engine'
+import type { AgentCommandResult, AgentJob, AgentKind, AgentRunResult, AttachmentRef, CliSeatHost, CliStatus, CliTry, FileExcerpt, IntegrationBuild, IntegrationCheck, LargeFile, PlaceFile, Provider, SeatFile } from '../engine'
 import type { CoreCommand, CoreEvent } from './protocol'
 import type { McpPlatform } from './mcp'
 import type { MemoryStore } from './memory'
@@ -389,6 +389,8 @@ export interface AgentAdminApi {
   cliStatus?(kind?: AgentKind): Promise<CliStatus[]>
   /** その CLI のログインのコマンドを、新しいターミナルで開く（ログインそのものは、利用者がする） */
   cliLogin?(kind: AgentKind): Promise<void>
+  /** 0.6.58：確かめるコマンドが無い CLI（GitHub Copilot CLI）が動くかを、1回だけ聞いて確かめる（契約の枠を1回使う） */
+  cliTry?(kind: AgentKind): Promise<CliTry>
   /** 0.6.41：入っていない CLI を、公式の入れ方で、新しいターミナルで入れる（動かす1行は、Rust の決まった表から） */
   cliInstall?(kind: AgentKind): Promise<void>
   cliInstallLines?(): Promise<{ kind: string; command: string }[]>

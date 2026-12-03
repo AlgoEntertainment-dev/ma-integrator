@@ -1156,6 +1156,35 @@ impl Host {
     }
 
     /// その CLI のログインのコマンドを、新しいターミナルで動かす（ログインは、利用者が、そのターミナルで進める）
+    /// 0.6.58：ログインを前もって確かめられない CLI（GitHub Copilot CLI）が、本当に動くかを、1回だけ聞いて確かめる。
+    /// 利用者が手引きの「動くか試す」を押したときだけ（契約の枠を1回使う）。ふつうの席の呼び出しと同じ囲い・同じ断る決まりで動かす
+    pub fn cli_try(&self, kind: agents::AgentKind) -> Result<agents::cli_seat::CliTry, String> {
+        if !agents::cli_seat::can_try(kind) {
+            return Err(agents::cli_seat::ERR_NOT_SEAT.into());
+        }
+        let agent = self.agents.lock().unwrap().iter().find(|a| a.kind == kind).cloned().ok_or(agents::ERR_NOT_REGISTERED)?;
+        let millis = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let request = agents::cli_seat::CliChatRequest {
+            request_id: format!("try-{millis}"),
+            kind,
+            model: None,
+            prompt: agents::cli_seat::TRY_PROMPT.into(),
+            schema: None,
+            images: Vec::new(),
+            web_search: false,
+            integration_run: None,
+            review_task: None,
+            time_limit_sec: Some(120),
+            play_check: None,
+            check_label: None,
+            open_conv: None,
+            google_login: false,
+            opt_in: false,
+        };
+        let outcome = agents::cli_seat::run_cli_chat(self.storage.root(), &agent, &request, &self.running, None)?;
+        Ok(agents::cli_seat::read_try(&outcome))
+    }
+
     pub fn cli_login(&self, kind: agents::AgentKind) -> Result<(), String> {
         let agent = self.agents.lock().unwrap().iter().find(|a| a.kind == kind).cloned().ok_or(agents::ERR_NOT_REGISTERED)?;
         agents::cli_seat::open_login_terminal(&agent)
