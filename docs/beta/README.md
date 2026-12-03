@@ -22,7 +22,7 @@ MA Integrator（Multi AI Integrator。0.8.31 から、名前が「MA Integration
 - 版：**0.8.13**（「設定」→「このアプリについて」に出ます）
 - 配る形：Windows 用のインストーラー（`MAIntegrator_0.8.13_x64-setup.exe`）。**署名が無い**ので、入れるときに警告が出ます（進め方は [入れ方](1-install.md)）。
 - Mac と Linux の版：【未定】
-- **自動の更新は、ありません。** 新しい版は、【送り先】でお知らせします。新しいインストーラーを、上から入れてください（会話・設定・キーは、そのまま残ります）。
+- **自動の更新は、ありません。** 新しい版は、[Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) に置きます。新しいインストーラーを、上から入れてください（会話・設定・キーは、そのまま残ります）。
 
 ## はじめに知っておいてほしいこと
 
@@ -33,4 +33,4 @@ MA Integrator（Multi AI Integrator。0.8.31 から、名前が「MA Integration
 
 ## 問い合わせ・不具合の送り先
 
-【送り先】
+[Issues](https://github.com/AlgoEntertainment-dev/ma-integrator/issues)（公開されます。キー・個人の情報は書かないでください）

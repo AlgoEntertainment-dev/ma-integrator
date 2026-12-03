@@ -57,7 +57,11 @@ function main() {
 
   const header = readFileSync(join(root, 'scripts', 'public', 'README.header.md'), 'utf8')
   const readme = join(dir, 'README.md')
-  writeFileSync(readme, header + readFileSync(readme, 'utf8'))
+  // 入口（header）に、名前とアイコンがある。もとの README の頭の名前とアイコンは、「作る人向け」の見出しに替える
+  const body = readFileSync(readme, 'utf8')
+  const top = /^# MA Integrator\r?\n\r?\n<img [^\n]*>\r?\n\r?\n/
+  if (!top.test(body)) throw new Error('README.md の頭が、思っていた形ではありません（# MA Integrator とアイコン）')
+  writeFileSync(readme, header + body.replace(top, '# 作る人向けの説明 / For developers\n\n'))
 
   const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
   console.log(`写しを作りました：${dir}（もとのコミット ${sha}）`)

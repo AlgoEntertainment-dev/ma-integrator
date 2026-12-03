@@ -15,9 +15,9 @@
 
 ### 配るもの
 
-- `MAIntegrator_0.8.42_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
+- `MAIntegrator_x64-setup.exe`（[Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) に置いています。Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
 - **署名がありません。** 入れるときに Windows の警告が出ます（下の「入れ方」）。
-- **自動の更新はありません。** 新しい版は【送り先】でお知らせします。新しいインストーラーを上から入れてください（会話・設定・キーは残ります）。
+- **自動の更新はありません。** 新しい版は [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) に置きます。新しいインストーラーを上から入れてください（会話・設定・キーは残ります）。
 - **0.8.41 との違い：** 「API キー」のページで会社を探す欄から、「最初から」の札と点線の枠を外し、ほかのサービスと同じ形（✓ つき）にしました。
 - **0.8.40 との違い（0.8.41 で）：** 入力欄の下の「記憶」「作業場所・予算」のボタンを、「ファイルを添付」と同じ形にして、そのすぐ横に並べました（前は、右の端に、違う形で離れていました）。
 - **0.8.39 との違い（0.8.40 で）：** 「記憶」と「作業場所・予算」のボタンを、上の AI の帯の右の端から、入力欄の下（「ファイルを添付」の並び）へ移しました。押すと、入力欄の上に開きます。
@@ -82,10 +82,10 @@
 
 ### 1. 入れ方
 
-1. 【送り先】から、インストーラーを受け取ります。ブラウザが「一般的にダウンロードされていません」と出したら、「保存」（Edge は「…」→「保存」→「保持する」）を選びます。
+1. [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) から、`MAIntegrator_x64-setup.exe` を保存します。ほかの場所で手に入れたファイルは、実行しないでください。ブラウザが「一般的にダウンロードされていません」と出したら、「保存」（Edge は「…」→「保存」→「保持する」）を選びます。
 2. ダブルクリックすると、青い画面「**Windows によって PC が保護されました**」が出ます。署名を付けていないためです。
    1. 「**詳細情報**」を押します。
-   2. 「アプリ：MAIntegrator_0.8.42_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
+   2. 「アプリ：MAIntegrator_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
    3. 「**実行**」を押します。
 3. 「次へ」→「インストール」→「完了」。スタートメニューの「**MA Integrator**」から起動します。
 
@@ -118,10 +118,10 @@
 2. **マネージャー型**：「進め方」を「マネージャー」にして、作業者にコーディングエージェント（Codex CLI など）を置き、小さな Web のページやアプリを作ってもらう。計画を承認 → 作業 → 確かめ → 取り込む（または「捨てる」）まで。
 3. **差分へのコメントで差し戻す**：できあがりの「差分を見る」で、行にコメントを付けて「コメントを付けて差し戻す」。
 4. **作ったものを開く**：チャットで「開いて」と頼んで、作ったページ・画像・PDF などを、この PC で開いて、見て・さわる。
-5. **内蔵ブラウザ**：「⚙ 設定」→「道具とブラウザ」→「内蔵ブラウザ」をオンにして、AI に、作ったもの（Web のページ・アプリ）を動かして確かめてもらう（矢印キー・Shift・押し続けるなども試せます）。
+5. **内蔵ブラウザ**：AI に、作ったもの（Web のページ・アプリ）を内蔵ブラウザで動かして確かめてもらう（AI が使うのは、計画で許したときだけです。矢印キー・Shift・押し続けるなども試せます）。
 6. **画面の英語**：「⚙ 設定」→「画面の言葉（Language）」で English に切り替えて、同じことをする。
 
-気づいたことは、小さなことでも【送り先】に送ってください（書いてほしいことの見本は `docs/beta/4-report.md`）。
+気づいたことは、小さなことでも[Issues](https://github.com/AlgoEntertainment-dev/ma-integrator/issues) に送ってください（公開されます。キー・個人の情報は書かないでください）（書いてほしいことの見本は `docs/beta/4-report.md`）。
 「⚙ 設定」→「不具合の報告」の「報告用の情報を写す」ボタン（画面の一部が「表示できませんでした」になったときは、そこにも出ます）で写したものを、貼ってください（アプリの版・OS の版・画面の言葉・最後のエラー・CLI の版だけが入ります。どこにも送られません）。
 
 ### 4. 分かっている弱点
@@ -158,7 +158,7 @@
 
 ### 6. 問い合わせ・特典
 
-- 問い合わせ・不具合の送り先：【　　】
+- 問い合わせ・不具合の送り先：[Issues](https://github.com/AlgoEntertainment-dev/ma-integrator/issues)（公開されます。キー・個人の情報は書かないでください）
 - ベータに参加した方への特典：【　　】
 
 ---
@@ -169,9 +169,9 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 
 ### What you get
 
-- `MAIntegrator_0.8.42_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
+- `MAIntegrator_x64-setup.exe` on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) page (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
 - **It is not signed.** Windows shows a warning when you install it (see "Install").
-- **There are no automatic updates.** New versions are announced at 【contact】. Install the new installer over the old one (your conversations, settings and keys stay).
+- **There are no automatic updates.** New versions are put on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) page. Install the new installer over the old one (your conversations, settings and keys stay).
 - **Changes since 0.8.41:** In the provider search on the "API keys" page, the "built-in" tags and dashed borders are gone; those providers now look like the other services (with a ✓).
 - **Changes in 0.8.41 (since 0.8.40):** Below the message box, the "Memory" and "Workspace & budget" buttons now have the same shape as "Attach files" and sit right next to it (they used to be at the far right in a different shape).
 - **Changes in 0.8.40 (since 0.8.39):** The "Memory" and "Workspace & budget" buttons moved from the right end of the AI bar at the top to below the message box (next to "Attach files"). They open above the message box.
@@ -232,10 +232,10 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 
 ### 1. Install
 
-1. Get the installer from 【contact】. If your browser says the file "isn't commonly downloaded", choose "Keep" (Edge: "..." → "Keep" → "Keep anyway").
+1. Download `MAIntegrator_x64-setup.exe` from the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) page. Do not run copies from anywhere else. If your browser says the file "isn't commonly downloaded", choose "Keep" (Edge: "..." → "Keep" → "Keep anyway").
 2. Double-click it. A blue screen "**Windows protected your PC**" appears, because the installer is not signed.
    1. Click "**More info**".
-   2. It shows "App: MAIntegrator_0.8.42_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
+   2. It shows "App: MAIntegrator_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
    3. Click "**Run anyway**".
 3. "Next" → "Install" → "Finish". Start "**MA Integrator**" from the Start menu.
 
@@ -268,10 +268,10 @@ Always use **a new folder (git repository) made just for testing**. Do not try i
 2. **Manager mode**: set the mode to "Manager", put a coding agent (such as Codex CLI) as a worker, and ask for a small web page or app. Go through approving the plan → work → checks → integrate (or "Discard").
 3. **Send back with diff comments**: in "View diff", comment on a line and press the send-back button.
 4. **Open what was made**: ask "open it" in the chat to open the page, picture, PDF and so on on this PC, and look at it.
-5. **Built-in browser**: turn it on in "⚙ Settings" → "Tools and browser" → "Built-in browser", and let the AI run what it made (a web page or app) to check it (arrow keys, Shift, holding keys, and so on).
+5. **Built-in browser**: let the AI run what it made (a web page or app) in the built-in browser to check it (the AI uses it only when the plan allows it; arrow keys, Shift, holding keys, and so on).
 6. **Japanese screen**: switch "⚙ Settings" → "Language" and do the same.
 
-Please send anything you notice, however small, to 【contact】 (see `docs/beta/4-report.md` for what to include).
+Please send anything you notice, however small, to [Issues](https://github.com/AlgoEntertainment-dev/ma-integrator/issues) (it is public: do not post keys or personal information; see `docs/beta/4-report.md` for what to include).
 Please paste what the "Copy info for a report" button copies ("⚙ Settings" → "Reporting a problem"; it also appears when part of the screen says "Could not display this"). It contains only the app version, OS version, screen language, the last error and CLI versions, and is not sent anywhere.
 
 ### 4. Known weaknesses
@@ -308,5 +308,5 @@ The app sends nothing to the operator (no usage analytics, no automatic crash re
 
 ### 6. Contact and perks
 
-- Contact / bug reports: 【　　】
+- Contact / bug reports: [Issues](https://github.com/AlgoEntertainment-dev/ma-integrator/issues) (public: do not post keys or personal information)
 - Perks for beta participants: 【　　】
