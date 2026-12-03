@@ -5071,13 +5071,6 @@ button.image-thumb img {
     display: none;
   }
 }
-.custom-builtin {
-  border-style: dashed;
-}
-.custom-tag {
-  font-size: 11px;
-  color: var(--muted);
-}
 
 /* 0.6.50：会話の上の帯の右の操作。1つの枠にまとめ、同じ形のボタン（印＋名前）にそろえる */
 .hdr-tools {

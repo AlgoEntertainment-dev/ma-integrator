@@ -2845,7 +2845,7 @@ ${warning}
       groups: { basic: '基本', ai: 'AI とつなぐ', features: 'できること', app: 'アプリ' },
     },
     planHint: '各社の月額の契約に、CLI でログインして動かします。料金は増えませんが、各社の使える量の上限があります。',
-    keysHint: 'サービスの名前で探して、API キーを入れます。最初から入っている会社（OpenRouter・OpenAI など）も、足せるサービスも、ここで探せます。使った分だけ料金がかかります（予算で止められます）。',
+    keysHint: 'サービスの名前で探して、API キーを入れます。使った分だけ料金がかかります（予算で止められます）。',
     catalogTitle: 'モデルの一覧',
     keyNotice:
       'キーは、このPCの安全な保存領域（Windows は資格情報マネージャー、macOS はキーチェーン、Linux は Secret Service）にだけ保存されます。画面には末尾4文字しか表示されず、送信先はそのキーの提供元だけです。',
@@ -2884,8 +2884,7 @@ ${warning}
       title: '自分で足した接続先',
       add: '接続先を探す・足す',
       search: 'サービスの名前で探す（例：OpenRouter・Groq・Azure・Ollama）',
-      searchCount: (builtin: number, n: number) => `最初から入っている ${builtin} 社と、足せる ${n} のサービスから探せます。`,
-      builtinBadge: '最初から',
+      searchCount: (builtin: number, n: number) => `${builtin + n} のサービスから探せます。`,
       builtinHint: 'この会社のキーの欄を出します',
       listTitle: '接続先とキー',
       emptyList: 'キーを登録した会社は、まだありません。上の欄で会社の名前を探して選ぶと、キーの欄が出ます。',

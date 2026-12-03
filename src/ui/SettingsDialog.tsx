@@ -774,9 +774,11 @@ function ProviderFinder({ reveal }: { reveal: (id: string) => void }) {
           <span className="small muted">{g.searchCount(KEY_PROVIDERS.length, PROVIDER_PRESETS.length)}</span>
           <div className="custom-presets">
             {builtins.map((m) => (
-              <button key={m.id} type="button" className="custom-builtin" onClick={() => reveal(m.id)} title={g.builtinHint}>
+              // 0.6.62：持ち主の「最初からってややこしいから外して」。最初から入っている会社も、足せるサービスと同じ形にする
+              // （公式の文書で確かめてあるので、同じく ✓ を付ける）
+              <button key={m.id} type="button" onClick={() => reveal(m.id)} title={g.builtinHint}>
                 {m.label}
-                <span className="custom-tag"> {g.builtinBadge}</span>
+                <span className="custom-verified"> ✓</span>
               </button>
             ))}
             {hits.map((p) => (
