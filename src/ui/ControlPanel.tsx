@@ -152,13 +152,12 @@ export function ControlPanel({ conv }: { conv: Conversation }) {
   const choice = choiceOf(conv.mode, conv.seats.length)
   const seat = conv.seats.find((s) => seatKey(s.id) === open)
   // 開いていた席が無くなったら、閉じる
-  const shown: Open = open === 'mode' || open === 'more' || open === 'memory' || seat ? open : ''
+  const shown: Open = open === 'mode' || seat ? open : ''
   const ordered = choice === 'pipeline' || choice === 'debate'
   const states = seatBarStatus(conv)
   // 注意：全部の席に同じ注意が付くときは、席の列の端に1つだけ出す
   const warnings = new Map(conv.seats.map((s) => [s.id, seatWarnings(conv, s, models)]))
   const shared = conv.seats.length > 1 ? (['unpriced', 'notIsolated', 'keyBilled', 'billingUnknown'] as const).filter((k) => conv.seats.every((s) => warnings.get(s.id)?.includes(k))) : []
-  const hasMemory = useApp((s) => !!s.memory)
   const rowRef = useRef<HTMLDivElement>(null)
 
   // 0.6.39：方式の札は、マウスを乗せると開き、札と開いた欄の外に出ると閉じる（欄の中にあるあいだは、閉じない）。
@@ -205,12 +204,12 @@ export function ControlPanel({ conv }: { conv: Conversation }) {
     }, 250)
   }
 
-  // 0.6.2（B）：1行に収める。入りきらない札は「…」へ（席は後ろから、次に ＋・注意・記憶・作業場所と予算の順）。開いている席は隠さない
+  // 0.6.2（B）：1行に収める。入りきらない札は「…」へ（席は後ろから、次に ＋・注意の順）。開いている席は隠さない。
+  // 0.6.60：記憶と作業場所・予算は、入力欄の下（ファイルを添付の横）へ移した（持ち主の「下のファイルを添付とかの場所に移動させて」）
   const seatIds = conv.seats.map((s) => `seat:${s.id}`)
-  const endIds = [...(hasMemory ? ['memory'] : []), 'more']
   const extraIds = [...(choice !== 'single' ? ['add'] : []), ...(shared.length > 0 ? ['warn'] : [])]
-  const items = [...seatIds, ...extraIds, ...endIds]
-  const drop = [...[...seatIds].reverse().filter((id) => id !== shown), ...extraIds, ...endIds]
+  const items = [...seatIds, ...extraIds]
+  const drop = [...[...seatIds].reverse().filter((id) => id !== shown), ...extraIds]
   const hidden = useRowOverflow(rowRef, items, drop)
   const off = (id: string): { 'data-ov': string; style?: { display: 'none' } } => ({ 'data-ov': id, ...(hidden.has(id) ? { style: { display: 'none' } } : {}) })
   // 0.6.48：＋で足すときに選べる役割（1つも無い進め方では、選ばずに足す）
@@ -336,30 +335,13 @@ export function ControlPanel({ conv }: { conv: Conversation }) {
                         ⚠ {t.bar.warnAll(t.bar.warn[k])}{t.common.colon}{t.bar.warnDetail[k]}
                       </p>
                     ))}
-                  {hidden.has('memory') && (
-                    <button type="button" role="menuitem" onClick={() => (close(), toggle('memory'))}>
-                      {conv.memoryOff ? t.memory.bar.off : t.memory.bar.chip(conv.memory?.length ?? 0)}
-                    </button>
-                  )}
-                  {hidden.has('more') && (
-                    <button type="button" role="menuitem" onClick={() => (close(), toggle('more'))}>
-                      ⚙ {t.bar.more}
-                    </button>
-                  )}
                 </div>
               )}
             </Popover>
           </span>
         )}
         <span className="seatbar-end">
-          <span {...off('memory')}>
-            <MemoryChip conv={conv} open={shown === 'memory'} onToggle={() => toggle('memory')} />
-          </span>
-          <button type="button" {...off('more')} className={`chip${shown === 'more' ? ' open' : ''}`} title={t.bar.moreHint} aria-expanded={shown === 'more'} onClick={() => toggle('more')}>
-            ⚙ {t.bar.more}
-          </button>
-          {/* 0.6.49：「閉じる」は、いつも置いておき、何も開いていないときは見えなくするだけ。
-              開いたときだけ置くと、その幅のぶん、右の札（記憶・作業場所と予算）が左へずれる */}
+          {/* 0.6.49：「閉じる」は、いつも置いておき、何も開いていないときは見えなくするだけ（開いたときだけ置くと、札がずれる） */}
           <button
             type="button"
             data-fixed=""
@@ -387,8 +369,6 @@ export function ControlPanel({ conv }: { conv: Conversation }) {
           {busy && <div className="muted small">{t.seats.lockedWhileRunning}</div>}
           {shown === 'mode' && <ModePanel conv={conv} choice={choice} />}
           {seat && <SeatPanel conv={conv} seat={seat} />}
-          {shown === 'more' && <MorePanel conv={conv} />}
-          {shown === 'memory' && <MemoryPanel conv={conv} />}
         </fieldset>
       )}
     </section>
@@ -623,6 +603,32 @@ function ConvLimitsBox({ conv }: { conv: Conversation }) {
       })}
       <p className="small muted">{t.limits.unlimitedHint}</p>
     </details>
+  )
+}
+
+/**
+ * 0.6.60：入力欄の下（ファイルを添付の横）の「記憶」「作業場所・予算」で開く欄。入力欄の上に開く。
+ * 実行中と承認待ちの間は、上の帯と同じく、変えられない
+ */
+export function ComposerExtraPanel({ conv, which }: { conv: Conversation; which: 'more' | 'memory' }) {
+  const busy = !!openRun(conv)
+  return (
+    <fieldset disabled={busy} className="seatbar-panel composer-extra-panel">
+      {busy && <div className="muted small">{t.seats.lockedWhileRunning}</div>}
+      {which === 'more' ? <MorePanel conv={conv} /> : <MemoryPanel conv={conv} />}
+    </fieldset>
+  )
+}
+
+/** 0.6.60：入力欄の下の「記憶」「作業場所・予算」のボタン（記憶は、記憶が使える環境だけ） */
+export function ComposerExtraButtons({ conv, open, onToggle }: { conv: Conversation; open: '' | 'more' | 'memory'; onToggle: (which: 'more' | 'memory') => void }) {
+  return (
+    <span className="composer-extra">
+      <MemoryChip conv={conv} open={open === 'memory'} onToggle={() => onToggle('memory')} />
+      <button type="button" className={`chip${open === 'more' ? ' open' : ''}`} title={t.bar.moreHint} aria-expanded={open === 'more'} onClick={() => onToggle('more')}>
+        ⚙ {t.bar.more}
+      </button>
+    </span>
   )
 }
 

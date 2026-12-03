@@ -1,4 +1,4 @@
-# MA Integrator ベータ版の手引き（0.8.39） / Beta guide (0.8.39)
+# MA Integrator ベータ版の手引き（0.8.40） / Beta guide (0.8.40)
 
 <img src="../src-tauri/icons/128x128.png" width="64" height="64" alt="MA Integrator のアイコン / MA Integrator icon">
 
@@ -15,10 +15,11 @@
 
 ### 配るもの
 
-- `MAIntegrator_0.8.39_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
+- `MAIntegrator_0.8.40_x64-setup.exe`（Windows 10・11 の 64 ビット用。あなたのユーザーだけに入ります。管理者の権限は要りません）
 - **署名がありません。** 入れるときに Windows の警告が出ます（下の「入れ方」）。
 - **自動の更新はありません。** 新しい版は【送り先】でお知らせします。新しいインストーラーを上から入れてください（会話・設定・キーは残ります）。
-- **0.8.38 との違い：** 内蔵ブラウザは、いつも使えるようにしました（「使う」のチェックを無くしました。AI の作業者が使うのは、これまでどおり、計画で許したときだけです）。画像・音楽・3D・動画を作る会社の API キーの欄を、「画像・音楽・動画」のページから「API キー」のページへ移しました。「API キー」のページには、キーを登録した会社だけを出します（ほかの会社は、上の欄で名前を探して選ぶと出ます）。接続先を足すときの「モデルの名前」の欄は、モデルの一覧を出さないサービスのときだけ、「使うモデルの ID」として出します。
+- **0.8.39 との違い：** 「記憶」と「作業場所・予算」のボタンを、上の AI の帯の右の端から、入力欄の下（「ファイルを添付」の並び）へ移しました。押すと、入力欄の上に開きます。
+- **0.8.38 との違い（0.8.39 で）：** 内蔵ブラウザは、いつも使えるようにしました（「使う」のチェックを無くしました。AI の作業者が使うのは、これまでどおり、計画で許したときだけです）。画像・音楽・3D・動画を作る会社の API キーの欄を、「画像・音楽・動画」のページから「API キー」のページへ移しました。「API キー」のページには、キーを登録した会社だけを出します（ほかの会社は、上の欄で名前を探して選ぶと出ます）。接続先を足すときの「モデルの名前」の欄は、モデルの一覧を出さないサービスのときだけ、「使うモデルの ID」として出します。
 - **0.8.37 との違い（0.8.38 で）：** AI の席の「定額（CLI）」の欄に、同じ CLI が「読むだけで答える」と「作業者（ファイルを直す）」の2回出ていたのを、1回だけにしました。どちらで動くかは、席の役目で決まります（マネージャー型の「作業」の役目は、ファイルを直す作業者。ほかの役目は、読むだけ）。欄の下に、どちらで動くかを1行で出します。GitHub Copilot CLI は、手引きの「動くか試す」で、1回だけ「1+1は？」と聞いて、本当に動くかを確かめるようにしました（契約の枠を1回使います）。Copilot の設定や契約で CLI が使えないときは、そう知らせ、GitHub の Copilot の設定のページを開けます。ログインしてあって使える CLI は、緑の字で出します。
 - **0.8.36 との違い（0.8.37 で）：** 接続先の名前から「（直接）」を外しました（「OpenAI」など）。設定の並びで、「CLI」を「API キー」より上にしました。Antigravity CLI のログインを、前もって確かめられるようにしました（公式の `agy models`）。GitHub Copilot CLI は、ログインを確かめるコマンドが無いので、手引きで「終わった」を押すと「ログインしました」と出るようにしました。
 - **0.8.35 との違い（0.8.36 で）：** 設定の「CLI」と「コーディングエージェント」で「使う」を押すと、ログインまで順に案内します。ターミナルを開き（ログインは、あなたがします）、このアプリに戻ると、自動で確かめて「ログインできました」と出ます。API キーでログインしていたら、料金がかかると知らせます。Muse Code は、先に支払い方法の登録の案内が出ます。
@@ -82,7 +83,7 @@
 1. 【送り先】から、インストーラーを受け取ります。ブラウザが「一般的にダウンロードされていません」と出したら、「保存」（Edge は「…」→「保存」→「保持する」）を選びます。
 2. ダブルクリックすると、青い画面「**Windows によって PC が保護されました**」が出ます。署名を付けていないためです。
    1. 「**詳細情報**」を押します。
-   2. 「アプリ：MAIntegrator_0.8.39_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
+   2. 「アプリ：MAIntegrator_0.8.40_x64-setup.exe」「発行元：不明な発行元」と出ます。ファイル名が合っているかを確かめます。
    3. 「**実行**」を押します。
 3. 「次へ」→「インストール」→「完了」。スタートメニューの「**MA Integrator**」から起動します。
 
@@ -166,10 +167,11 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 
 ### What you get
 
-- `MAIntegrator_0.8.39_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
+- `MAIntegrator_0.8.40_x64-setup.exe` (Windows 10/11, 64-bit). It installs for your user only; no administrator rights needed.
 - **It is not signed.** Windows shows a warning when you install it (see "Install").
 - **There are no automatic updates.** New versions are announced at 【contact】. Install the new installer over the old one (your conversations, settings and keys stay).
-- **Changes since 0.8.38:** The built-in browser is now always available (the "Use" checkbox is gone; AI workers still use it only when the plan allows it). The API key fields for the providers that make images, music, 3D models and videos moved from the "Images, music and video" page to the "API keys" page. The "API keys" page now shows only providers that have a key (search a provider name at the top to show others). When adding a service, the "Model names" field now appears only for services that do not publish a model list, as "Model IDs to use".
+- **Changes since 0.8.39:** The "Memory" and "Workspace & budget" buttons moved from the right end of the AI bar at the top to below the message box (next to "Attach files"). They open above the message box.
+- **Changes in 0.8.39 (since 0.8.38):** The built-in browser is now always available (the "Use" checkbox is gone; AI workers still use it only when the plan allows it). The API key fields for the providers that make images, music, 3D models and videos moved from the "Images, music and video" page to the "API keys" page. The "API keys" page now shows only providers that have a key (search a provider name at the top to show others). When adding a service, the "Model names" field now appears only for services that do not publish a model list, as "Model IDs to use".
 - **Changes in 0.8.38 (since 0.8.37):** In an AI seat, the "Plan (CLI)" list used to show the same CLI twice ("Answers only" and "Workers (edit files)"). It now shows each CLI once, and the seat's role decides how it runs (the "Worker" role in the manager mode edits files; other roles answer read-only). A line under the list says which. For GitHub Copilot CLI, "Try it" in the guide now asks "1+1?" once to check that it really works (this uses your plan once). If your Copilot settings or plan do not allow the CLI, the app says so and can open the Copilot settings page on GitHub. CLIs that are signed in and usable are shown in green.
 - **Changes in 0.8.37 (since 0.8.36):** "(direct)" has been removed from the service names ("OpenAI" and so on). In the settings, "CLI" now comes above "API keys". The Antigravity CLI sign-in is now checked in advance (the official `agy models`). GitHub Copilot CLI has no command to check the sign-in, so pressing "Done" in the guide now shows "Signed in".
 - **Changes in 0.8.36 (since 0.8.35):** Pressing "Use" under "CLI" or "Coding agents" in the settings now guides you step by step until you are signed in. It opens a terminal (you sign in yourself) and, when you come back to this app, checks automatically and says "Signed in". If you signed in with an API key, it tells you that charges apply. For Muse Code, it first shows how to add a payment method.
@@ -229,7 +231,7 @@ Thank you for joining the beta. This guide is for beta participants (developers)
 1. Get the installer from 【contact】. If your browser says the file "isn't commonly downloaded", choose "Keep" (Edge: "..." → "Keep" → "Keep anyway").
 2. Double-click it. A blue screen "**Windows protected your PC**" appears, because the installer is not signed.
    1. Click "**More info**".
-   2. It shows "App: MAIntegrator_0.8.39_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
+   2. It shows "App: MAIntegrator_0.8.40_x64-setup.exe" and "Publisher: Unknown publisher". Check that the file name matches.
    3. Click "**Run anyway**".
 3. "Next" → "Install" → "Finish". Start "**MA Integrator**" from the Start menu.
 

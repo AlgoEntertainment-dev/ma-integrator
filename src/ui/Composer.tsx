@@ -10,6 +10,7 @@ import { steerWay } from '../app/queue'
 import { fmtNum } from './format'
 import { DesignPick } from './Browser'
 import { IssuePick } from './Issues'
+import { ComposerExtraButtons, ComposerExtraPanel } from './ControlPanel'
 
 export function Composer({ conv }: { conv: Conversation }) {
   // 書きかけの依頼（会話ごと。「…」のメニューの「効果を測る」からも読む）
@@ -17,6 +18,10 @@ export function Composer({ conv }: { conv: Conversation }) {
   // これから送る添付（会話ごと）。送るか、外すまで、ここに持つ
   const [pending, setPending] = useState<{ convId: string; items: AttachmentRef[] }>({ convId: conv.id, items: [] })
   const [note, setNote] = useState('')
+  // 0.6.60：入力欄の下の「記憶」「作業場所・予算」で開いている欄（会話を替えたら閉じる）
+  const [extra, setExtra] = useState<{ convId: string; which: '' | 'more' | 'memory' }>({ convId: conv.id, which: '' })
+  const openExtra = extra.convId === conv.id ? extra.which : ''
+  const toggleExtra = (which: 'more' | 'memory'): void => setExtra({ convId: conv.id, which: openExtra === which ? '' : which })
   const attachments = pending.convId === conv.id ? pending.items : []
   const keys = useApp((s) => s.keys)
   const models = useApp((s) => s.models)
@@ -104,6 +109,7 @@ export function Composer({ conv }: { conv: Conversation }) {
           ))}
         </div>
       )}
+      {openExtra && <ComposerExtraPanel conv={conv} which={openExtra} />}
       <AttachmentChips items={attachments} onRemove={remove} />
       {attachments.length > 0 && <div className="small muted">{t.attach.resendNote}</div>}
       {/* 0.6.24：添付・デザインモード・Issue を、1段に並べる（開いたものは、その段の全部の幅を使う） */}
@@ -120,6 +126,8 @@ export function Composer({ conv }: { conv: Conversation }) {
         <DesignPick convId={conv.id} disabled={busy} />
         {/* 0.6.24：GitHub の Issue から（選ぶと、この欄に入る） */}
         <IssuePick conv={conv} disabled={busy} />
+        {/* 0.6.60：記憶と、作業場所・予算（前は、上の AI の帯の右の端） */}
+        <ComposerExtraButtons conv={conv} open={openExtra} onToggle={toggleExtra} />
       </div>
       <div className="composer-row">
         <textarea

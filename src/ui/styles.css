@@ -619,6 +619,8 @@ button.link {
 
 .composer {
   flex: none;
+  /* 0.6.60：記憶・作業場所と予算の欄を、この上に重ねて出すため */
+  position: relative;
   border-top: 1px solid var(--border);
   background: var(--surface);
   padding: 8px 16px 12px;
@@ -1781,6 +1783,22 @@ button.link {
 .composer-tools .issue-pick:has(.issue-list),
 .composer-tools .design-pick:has(form) {
   flex-basis: 100%;
+}
+
+/* 0.6.60：入力欄の下の「記憶」「作業場所・予算」（右に寄せる）と、それで開く欄 */
+.composer-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* 上の帯の欄と同じく、会話の上に重ねて出す（入力欄の上に、上向きに開く。会話の欄を押し出さない） */
+.seatbar-panel.composer-extra-panel {
+  top: auto;
+  bottom: 100%;
+  max-height: min(55vh, 520px);
+  box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.16);
 }
 
 .composer-tools:empty {
