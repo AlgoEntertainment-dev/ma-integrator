@@ -2,7 +2,7 @@
   "name": "multi-ai-chat",
   "private": true,
   "license": "MIT",
-  "version": "0.8.43",
+  "version": "0.8.44",
   "type": "module",
   "scripts": {
     "dev": "vite",

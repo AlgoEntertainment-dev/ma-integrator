@@ -866,6 +866,7 @@ function Board({ conv, run, convId, deciding, plan, board, seats, entries, revie
   return (
     <div className="board">
       <h3>{t.board.title}</h3>
+      {run.autoApproved && <p className="small muted">{t.board.autoApproved}</p>}
       <PlanGraphView plan={plan} board={board} seats={seats} />
       <InterruptedBanner conv={conv} run={run} />
       {board.some((s) => s.checkpoint === 'waiting') && (

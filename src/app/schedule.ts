@@ -9,6 +9,7 @@ import type { Conversation } from './types'
 // - 動いている・人の答えを待っている・前の実行を取り込んでいない会話は、動かさない（見送った訳を残す）
 // - 費用は、いつもの予算と上限で守る（決まった時間の実行も、同じ）
 // 0.6.42：1日に何回も（時刻をいくつも・何時間ごと）・毎回新しい会話で動かす・回の履歴・今すぐ動かす
+// 0.6.64：マネージャー型・並列で、予約の回の計画を、人を待たずに承認する（autoApprove。計画に問題があるときは、待つ）
 
 export interface Schedule {
   enabled: boolean
@@ -20,6 +21,8 @@ export interface Schedule {
   days: number[]
   /** 0.6.42：送る先。here＝この会話（続きとして）／new＝毎回、同じ設定の新しい会話を作って送る */
   target?: 'here' | 'new'
+  /** 0.6.64：予約の回の計画を、人を待たずに承認する（マネージャー型・並列のとき） */
+  autoApprove?: boolean
   /** 最後に扱った回（その回の時刻。ミリ秒）。同じ回を、2回動かさない */
   lastSlot?: number
   /** 最後の回の様子 */
@@ -100,6 +103,7 @@ export function normalizeSchedule(raw: unknown): Schedule | undefined {
     times,
     days,
     ...(r.target === 'new' ? { target: 'new' as const } : {}),
+    ...(r.autoApprove === true ? { autoApprove: true } : {}),
     ...(lastSlot !== undefined ? { lastSlot } : {}),
     ...(last ? { last: { at: last.at, result: last.result, ...(last.reason ? { reason: last.reason } : {}) } } : {}),
     ...(history.length > 0 ? { history } : {}),
@@ -179,4 +183,5 @@ export interface ScheduleInput {
   time?: string
   days: number[]
   target?: 'here' | 'new'
+  autoApprove?: boolean
 }

@@ -110,11 +110,11 @@ If you have tried apps like Orca or T3 Code that run coding agents in a window, 
 
 ## Code signing policy
 
-- Status: **applying to SignPath Foundation.** Until the application is accepted, the Windows installers are **not signed**.
-- After acceptance: Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+- Status: the Windows installers are **not signed yet**. We applied to SignPath Foundation in December 2026; it was not accepted because the project is still new and not yet widely known. We plan to apply again once more people use it.
+- If accepted: Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 - Committers and reviewers: [members of AlgoEntertainment-dev](https://github.com/orgs/AlgoEntertainment-dev/people)
 - Approvers: [owners of AlgoEntertainment-dev](https://github.com/orgs/AlgoEntertainment-dev/people?query=role%3Aowner)
-- Builds: the installers on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) page are built by GitHub Actions from this repository ([build-windows](.github/workflows/build-windows.yml)), not on a personal PC. Every signing request is approved by hand.
+- Builds: the installers on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) page are built by GitHub Actions from this repository ([build-windows](.github/workflows/build-windows.yml)), not on a personal PC. Once signing starts, every signing request will be approved by hand.
 
 ### Privacy
 
@@ -967,6 +967,15 @@ DeepSeek と xAI（Grok）は、会話の席の接続先として、直接つな
 - 会話の行の「⏸」で後回し、「✓」で片づける（一覧の下にたたむ。「↩」で戻す）。PR がマージされた・閉じられた会話は、動いていなければ、自動で「片づけた」へ移す。その会話で送ると、ふだんの一覧に戻る。消すわけではない（会話も作業用のコピーも残る）。
 - GitHub の Issue から始めた会話は、題名の横に「#番号」を出す。
 
+### 予約の回の計画を、自動で承認する（0.6.64）
+
+「⏰ 決まった時間」の「計画を自動で承認する」（マネージャー型・並列の会話でだけ出る。既定はオフ）。オンにすると、予約で動いた回（「今すぐ動かす」も）は、計画ができたところで、人を待たずに作業を始める。
+
+- ふつうに送った回は、今までどおり承認を待つ。
+- 計画に問題があるとき（席が無い など）は、承認を待つ。作業者が許可を求めたとき・「止めて見る」作業・取り込みでぶつかったときも、今までどおり人を待つ。
+- 作業用のコピー・完成の条件の確かめ・別の会社のレビュー・予算と上限・合格したものだけの自動の取り込みは、今までどおり。
+- 作業ボードに「予約の回なので、計画を自動で承認しました。」と出る。「効果を測る」の人の手間（判断の回数）には入れない。
+
 ### 決まった時間を強くした（0.6.42）
 
 - 時刻をいくつも決められる（24 個まで。「始め・何時間ごと」で並べられる）。
@@ -1189,7 +1198,7 @@ AI が動いているあいだも、下の入力欄に書ける。書いたら�
 - **アプリが動いているときだけ。** 時刻から 15 分のうちに1回だけ。PC やアプリを閉じていた回は、あとからまとめて動かさない。決めたときに今日の時刻を過ぎていれば、次の回から。
 - **Gemini CLI の席がある会話は、動かさない**（規約違反のおそれがある使い方を、人が見ていないときにすることになるため）。Antigravity CLI の席は、0.6.31 から動かす（今の Antigravity の規約は、改造しない agy を、ほかのしくみから画面なしで呼ぶことを許している）。Grok Build・Muse Code の席（自分の判断で席にしたもの）は、今までどおり動かす。Claude Code・Codex などの契約の席は、その契約の枠から引かれる。API キーの席は、その分の料金がかかる。どちらも、その会話の予算と上限で止まる。
 - 前の実行が動いている・答えを待っている・取り込んでいない・送れない（キーが無いなど）ときは、その回を見送って、訳を残す（予定の画面の「最後の回」）。
-- 計画の承認が要る進め方では、計画のところで、あなたの承認を待つ。
+- 計画の承認が要る進め方では、計画のところで、あなたの承認を待つ（0.6.64 から、「計画を自動で承認する」をオンにすれば待たない）。
 
 ### 公式のアプリで開く（0.6.0）
 

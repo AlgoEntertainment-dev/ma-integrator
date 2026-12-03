@@ -307,7 +307,7 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       // 始めから終わりまでの時間を出せるように、終わった時刻と、ユーザーの操作を待っていた時間を控える
       if (!isRunAwaiting(r.status) && isRunAwaiting(status)) next.waitingSince = now
       // 人の判断で、先へ進めた（「効果を測る」の、人の手間）
-      if (isRunAwaiting(r.status) && status === 'running') next.effort = { ...r.effort, approvals: (r.effort?.approvals ?? 0) + 1 }
+      if (isRunAwaiting(r.status) && status === 'running' && !patch.autoApproved) next.effort = { ...r.effort, approvals: (r.effort?.approvals ?? 0) + 1 }
       if (isRunAwaiting(r.status) && !isRunAwaiting(status) && r.waitingSince !== undefined) {
         next.waitedMs = (r.waitedMs ?? 0) + Math.max(0, now - r.waitingSince)
         delete next.waitingSince
@@ -1709,6 +1709,7 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     by: Actor | undefined = actor,
     bench?: RunRecord['bench'],
     previous?: 'continue',
+    scheduled?: { autoApprove?: boolean },
   ): Promise<void> {
     const attachments = cleanAttachments(attached)
     // 添付だけを送るときは、本文を補う（空の発言は、履歴に入らないため）
@@ -1763,6 +1764,7 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       ...(bench ? { bench } : {}),
       ...(by ? { by } : {}),
       ...(skipped ? { unintegratedPrev: skipped } : {}),
+      ...(scheduled?.autoApprove ? { autoApprove: true } : {}),
     }
     updateConv(convId, (c) => ({
       ...c,
@@ -1773,8 +1775,14 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       ...(compare ? { comparisons: c.comparisons?.map((x) => (x.id === compare.id ? { ...x, b: runId } : x)) } : {}),
     }))
 
-    if (direct) return directPlan(convId, runId, content)
-    if (mode === 'manager') return makePlan(convId, runId)
+    if (direct) {
+      directPlan(convId, runId, content)
+      return autoApproveIfAsked(convId, runId)
+    }
+    if (mode === 'manager') {
+      await makePlan(convId, runId)
+      return autoApproveIfAsked(convId, runId)
+    }
     await withController(convId, runId, async (signal) => {
       const conv = find(convId)!
       const result = await runSteps(buildSteps(conv.mode, conv.seats), contextOptions(conv, runId, signal))
@@ -1945,13 +1953,24 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     if (run) setRunStatus(convId, run.id, 'stopped')
   }
 
-  /** 2→3. 計画を承認して、作業・確認・最終報告を実行する。 */
-  async function approvePlan(convId: string): Promise<void> {
+  /** 2→3. 計画を承認して、作業・確認・最終報告を実行する。auto＝予約の回の自動の承認（人の承認の数に入れない） */
+  async function approvePlan(convId: string, auto = false): Promise<void> {
     const conv = find(convId)
     const run = awaitingApproval(convId)
     if (!conv || !run?.plan || planProblem(conv, run.plan)) return
-    setRunStatus(convId, run.id, 'running')
+    setRunStatus(convId, run.id, 'running', auto ? { autoApproved: true } : {})
     await execute(convId, run.id, run.plan)
+  }
+
+  /**
+   * 0.6.64：予約の回で「計画を自動で承認する」なら、計画ができたところで承認する。計画に問題があれば（席が無い など）、人を待つ。
+   * 作業は待たずに進める（ほかの会話の予約を、作業が終わるまで止めないため）
+   */
+  function autoApproveIfAsked(convId: string, runId: string): void {
+    const conv = find(convId)
+    const run = awaitingApproval(convId)
+    if (!conv || run?.id !== runId || !run.autoApprove || !run.plan || planProblem(conv, run.plan)) return
+    void approvePlan(convId, true)
   }
 
   /** 3〜5. 作業・確認・最終報告。board を渡すと、その状態から再開する。 */
@@ -2612,7 +2631,7 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     const target = !skip && toNew ? spawnScheduled(conv, now) : undefined
     const entry: ScheduleRun = { at: now, result: skip ? 'skipped' : 'started', ...(skip ? { reason: skip } : {}), ...(slot === undefined ? { manual: true } : {}), ...(target ? { convId: target } : {}) }
     updateConv(convId, (c) => (c.schedule ? { ...c, schedule: { ...recordRun(c.schedule, entry), ...(slot !== undefined ? { lastSlot: slot } : {}) } } : c))
-    if (!skip) await send(target ?? convId, s.text)
+    if (!skip) await send(target ?? convId, s.text, undefined, undefined, undefined, undefined, undefined, { autoApprove: s.autoApprove === true })
   }
 
   /** 0.6.42：予定の回のための、新しい会話（同じ席・方式・予算・上限・作業場所。会話の中身と予定は写さない） */

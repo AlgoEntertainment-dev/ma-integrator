@@ -192,6 +192,9 @@ export interface RunRecord {
   previous?: string[]
   /** 新しい「並列」の実行（人が作業を分けた。マネージャーの確認・レビュー・最終報告をしない） */
   direct?: boolean
+  /** 0.6.64：予約の回で、計画を自動で承認する（予約の「計画を自動で承認する」がオン）。承認したら autoApproved（人の承認の数には入れない） */
+  autoApprove?: boolean
+  autoApproved?: boolean
   /** 0.6.0（A）：席のタブから、その席だけに頼んだ小さな実行（席の id。計画の承認は無い。確認は、いつもどおり） */
   seatRun?: string
   /** 0.6.0（A）：全体のタブでの話から、マネージャーが出した、まだ始まっていない作業の書き直し（人の承認待ち） */

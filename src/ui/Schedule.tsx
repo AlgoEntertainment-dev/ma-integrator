@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { t } from '../i18n'
 import { runScheduleNow, selectConversation, setSchedule, useApp } from '../app/client'
 import { ALL_DAYS, cleanTimes, everyHours, nextRun, SCHEDULE_TEXT_MAX, SCHEDULE_TIMES_MAX } from '../app/schedule'
+import { resolveMode } from '../engine'
 import type { Conversation } from '../app/types'
 import { Icon } from './icons'
 
 // 0.6.24：決まった時間に動かす（会話の上の帯の「⏰」）。その時刻に、決めた依頼を、この会話に送る。
 // 0.6.42：1日に何回も（時刻をいくつも・何時間ごと）・送る先（この会話／毎回新しい会話）・回の履歴・今すぐ動かす
+// 0.6.64：計画を自動で承認する（マネージャー型・並列の会話でだけ出す。オンにしてあれば、方式を変えても出す）
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 const whenText = (ms: number): string => {
@@ -42,6 +44,8 @@ function ScheduleDialog({ conv, onClose }: { conv: Conversation; onClose: () => 
   const [days, setDays] = useState<number[]>(s?.days ?? [1, 2, 3, 4, 5])
   const [text, setText] = useState(s?.text ?? '')
   const [target, setTarget] = useState<'here' | 'new'>(s?.target ?? 'here')
+  const [autoApprove, setAutoApprove] = useState(s?.autoApprove === true)
+  const planned = resolveMode(conv.mode, conv.seats.length) === 'manager' || s?.autoApprove === true
   const g = t.schedule
   const toggleDay = (d: number): void => setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d].sort()))
   const clean = cleanTimes(times)
@@ -49,7 +53,7 @@ function ScheduleDialog({ conv, onClose }: { conv: Conversation; onClose: () => 
   const next = s ? nextRun(s, Date.now()) : undefined
   const save = (): void => {
     if (!ready) return
-    setSchedule(conv.id, { enabled, text: text.slice(0, SCHEDULE_TEXT_MAX), times: clean, days, target })
+    setSchedule(conv.id, { enabled, text: text.slice(0, SCHEDULE_TEXT_MAX), times: clean, days, target, ...(planned && autoApprove ? { autoApprove: true } : {}) })
     onClose()
   }
   const exists = (id: string): boolean => conversations.some((c) => c.id === id)
@@ -117,6 +121,14 @@ function ScheduleDialog({ conv, onClose }: { conv: Conversation; onClose: () => 
             <input type="radio" name="schedule-target" checked={target === 'new'} onChange={() => setTarget('new')} /> {g.targetNew}
           </label>
         </div>
+        {planned && (
+          <div className="small">
+            <label>
+              <input type="checkbox" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} /> {g.autoApprove}
+            </label>
+            <div className="muted">{g.autoApproveHint}</div>
+          </div>
+        )}
         <label className="small schedule-text">
           {g.text}
           <textarea rows={4} value={text} maxLength={SCHEDULE_TEXT_MAX} placeholder={g.textPlaceholder} onChange={(e) => setText(e.target.value)} />

@@ -110,11 +110,11 @@ If you have tried apps like Orca or T3 Code that run coding agents in a window, 
 
 ## Code signing policy
 
-- Status: **applying to SignPath Foundation.** Until the application is accepted, the Windows installers are **not signed**.
-- After acceptance: Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+- Status: the Windows installers are **not signed yet**. We applied to SignPath Foundation in December 2026; it was not accepted because the project is still new and not yet widely known. We plan to apply again once more people use it.
+- If accepted: Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 - Committers and reviewers: [members of AlgoEntertainment-dev](https://github.com/orgs/AlgoEntertainment-dev/people)
 - Approvers: [owners of AlgoEntertainment-dev](https://github.com/orgs/AlgoEntertainment-dev/people?query=role%3Aowner)
-- Builds: the installers on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) page are built by GitHub Actions from this repository ([build-windows](.github/workflows/build-windows.yml)), not on a personal PC. Every signing request is approved by hand.
+- Builds: the installers on the [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases) page are built by GitHub Actions from this repository ([build-windows](.github/workflows/build-windows.yml)), not on a personal PC. Once signing starts, every signing request will be approved by hand.
 
 ### Privacy
 
