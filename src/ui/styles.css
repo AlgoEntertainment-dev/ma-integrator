@@ -1785,12 +1785,16 @@ button.link {
   flex-basis: 100%;
 }
 
-/* 0.6.60：入力欄の下の「記憶」「作業場所・予算」（右に寄せる）と、それで開く欄 */
-.composer-extra {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
+/* 0.6.61：入力欄の下の「記憶」「作業場所・予算」。形は「ファイルを添付」と同じ。開いているあいだだけ、枠に色 */
+/* 0.6.61：段の最初のボタン（部品を選ぶ・Issue から）も、「ファイルを添付」と同じ字の大きさに（入れ物が小さい字のため） */
+.composer-tools .design-pick > button,
+.composer-tools .issue-pick > button {
+  font-size: 14px;
+}
+
+.composer-tools .composer-extra-open {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* 上の帯の欄と同じく、会話の上に重ねて出す（入力欄の上に、上向きに開く。会話の欄を押し出さない） */

@@ -124,10 +124,10 @@ export function Composer({ conv }: { conv: Conversation }) {
         />
         {/* 0.6.24：デザインモード（内蔵ブラウザで部品を選んで、この欄に入れる） */}
         <DesignPick convId={conv.id} disabled={busy} />
+        {/* 0.6.60：記憶と、作業場所・予算（前は、上の AI の帯の右の端）。0.6.61：添付と同じ形で、すぐ横に */}
+        <ComposerExtraButtons conv={conv} open={openExtra} onToggle={toggleExtra} />
         {/* 0.6.24：GitHub の Issue から（選ぶと、この欄に入る） */}
         <IssuePick conv={conv} disabled={busy} />
-        {/* 0.6.60：記憶と、作業場所・予算（前は、上の AI の帯の右の端） */}
-        <ComposerExtraButtons conv={conv} open={openExtra} onToggle={toggleExtra} />
       </div>
       <div className="composer-row">
         <textarea

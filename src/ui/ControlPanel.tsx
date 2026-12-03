@@ -34,7 +34,7 @@ import { ErrorNote } from './ErrorNote'
 import { fmtNum, fmtPricePerM } from './format'
 import { ModelPicker, confirmCliSeat } from './ModelPicker'
 import { SeatTools } from './Tools'
-import { MemoryChip, MemoryPanel } from './Memory'
+import { MemoryPanel } from './Memory'
 import { seatBarStatus } from '../app/seatTabs'
 import { cliSeatFixes, cliVariant, wantsWorker, type BillingOf } from '../app/cliFit'
 import { StatusMark, seatBarTone } from './StatusMark'
@@ -620,15 +620,23 @@ export function ComposerExtraPanel({ conv, which }: { conv: Conversation; which:
   )
 }
 
-/** 0.6.60：入力欄の下の「記憶」「作業場所・予算」のボタン（記憶は、記憶が使える環境だけ） */
+/**
+ * 0.6.60：入力欄の下の「記憶」「作業場所・予算」のボタン（記憶は、記憶が使える環境だけ）。
+ * 0.6.61：持ち主の「ボタンの形もそろえて横に置け」から、「ファイルを添付」と同じ形にして、すぐ横に並べる（右の端に離さない）
+ */
 export function ComposerExtraButtons({ conv, open, onToggle }: { conv: Conversation; open: '' | 'more' | 'memory'; onToggle: (which: 'more' | 'memory') => void }) {
+  const hasMemory = useApp((s) => !!s.memory)
   return (
-    <span className="composer-extra">
-      <MemoryChip conv={conv} open={open === 'memory'} onToggle={() => onToggle('memory')} />
-      <button type="button" className={`chip${open === 'more' ? ' open' : ''}`} title={t.bar.moreHint} aria-expanded={open === 'more'} onClick={() => onToggle('more')}>
+    <>
+      {hasMemory && (
+        <button type="button" className={open === 'memory' ? 'composer-extra-open' : undefined} title={t.memory.bar.hint} aria-expanded={open === 'memory'} onClick={() => onToggle('memory')}>
+          📝 {conv.memoryOff ? t.memory.bar.off : t.memory.bar.chip(conv.memory?.length ?? 0)}
+        </button>
+      )}
+      <button type="button" className={open === 'more' ? 'composer-extra-open' : undefined} title={t.bar.moreHint} aria-expanded={open === 'more'} onClick={() => onToggle('more')}>
         ⚙ {t.bar.more}
       </button>
-    </span>
+    </>
   )
 }
 
