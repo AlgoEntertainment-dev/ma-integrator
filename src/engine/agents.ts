@@ -81,10 +81,10 @@ export const AGENT_NEEDS_KEY_AUTH: Record<AgentKind, boolean> = { claude: false,
  * 中継の MCP（この PC の中だけ・その作業だけの合言葉つき）を渡せるエージェント。
  * その回だけ、HTTP の MCP と合言葉を渡す方法を、公式の文書で確かめられたものだけ（2026-11-19。DECISIONS.md）。
  * Gemini CLI は、作業場所を信頼しないと MCP がつながらず、信頼すると作業場所の設定も読むので、渡さない。
- * Antigravity CLI は、その回だけ渡す方法が公式の文書に無いので、渡さない。
+ * Antigravity CLI は、0.8.47 から渡す（作業ごとのホームの MCP の設定と、その回だけの許可 mcp(maic/*)。見張りも、中継の道具だけを通す）。
  * Muse Code は、その回だけ渡す -c の書き方が公式の文書で確かめられないので、渡さない
  */
-export const AGENT_MCP_RELAY: Record<AgentKind, boolean> = { claude: true, codex: true, antigravity: false, gemini: true, opencode: true, cursor: true, deepseek: true, grok: true, muse: false, copilot: false, kiro: false }
+export const AGENT_MCP_RELAY: Record<AgentKind, boolean> = { claude: true, codex: true, antigravity: true, gemini: true, opencode: true, cursor: true, deepseek: true, grok: true, muse: false, copilot: false, kiro: false }
 
 /** ネット・MCP についての注意（名刺に出す）。コマンドが使うネットを、OS の囲いで切れないもの */
 export const AGENT_ACCESS_CAUTION: Partial<Record<AgentKind, string>> = {
@@ -92,7 +92,7 @@ export const AGENT_ACCESS_CAUTION: Partial<Record<AgentKind, string>> = {
   grok: 'コマンドが使うネットは、Grok Build では切れません（Web 検索と Web を読む道具は、許可に合わせて止めます）。利用者の設定にある MCP は、止められません',
   deepseek: 'コマンドが使うネットは、DeepSeek Harness では切れません',
   gemini: 'MCP は、その回だけ作業用のコピーを信頼して渡します（作業場所の Gemini の設定も読まれるので、作業場所の設定を読ませないときは渡しません）。コマンドのネットは、macOS 以外では切れません',
-  antigravity: 'MCP は渡せません（その回だけ渡す方法が、公式に無いため）',
+  antigravity: 'MCP は、このアプリの中継だけを渡します（agy に自分で登録した MCP は、使えません）',
   cursor: 'Windows では、コマンドが使うネットを切れません（Web を読む道具は、見張りが許可に合わせて止めます）',
   muse: 'MCP は渡せません（その回だけ渡す書き方が、公式に確かめられないため）。ネットは、Muse Code の囲いで切ります',
 }

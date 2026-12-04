@@ -2213,10 +2213,46 @@ fn each_cli_gets_its_own_switches_for_the_network_and_the_relay() {
     assert!(serde_json::from_str::<serde_json::Value>(&opencode_config("2.1.0", &[], false, false, None)).unwrap().get("mcp").is_none());
     assert_eq!((opencode_major("opencode 2.1.0"), opencode_major("1.4"), opencode_major("?")), (2, 1, 1));
     // 中継を渡せるのは、渡し方を公式に確かめられたものだけ（0.6.9：Gemini CLI は、その回だけの設定と信頼の一覧で渡す）
-    for kind in [AgentKind::Antigravity, AgentKind::Muse] {
-        assert!(!relay_supported(kind), "{kind:?}");
-    }
+    assert!(!relay_supported(AgentKind::Muse));
     assert!(relay_supported(AgentKind::Gemini) && relay_tool_timeout_extended(AgentKind::Gemini));
+    // 0.8.47：Antigravity CLI も（作業ごとのホームの MCP の設定と、その回だけの許可）
+    assert!(relay_supported(AgentKind::Antigravity) && relay_tool_timeout_extended(AgentKind::Antigravity));
+}
+
+#[test]
+fn antigravity_gets_the_relay_in_its_own_home_and_only_the_relay_tools_are_allowed() {
+    // その回だけの設定：中継の道具だけを許す（ほかの MCP の道具は、たずねる＝画面なしでは断られる）
+    let on = access_args(AgentKind::Antigravity, false, Some("http://127.0.0.1:5000/mcp"));
+    let settings: serde_json::Value = serde_json::from_str(&on[on.iter().position(|a| a == "--settings").unwrap() + 1]).unwrap();
+    assert_eq!(settings["permissions"]["allow"], serde_json::json!(["mcp(maic/*)"]));
+    assert_eq!(settings["toolPermission"], "request-review");
+    // 合言葉は、引数に書かない
+    assert!(!on.iter().any(|a| a.contains("Bearer")));
+    let off = access_args(AgentKind::Antigravity, false, None);
+    let settings: serde_json::Value = serde_json::from_str(&off[off.iter().position(|a| a == "--settings").unwrap() + 1]).unwrap();
+    assert!(settings.get("permissions").is_none());
+    // 作業ごとのホームの、全体の MCP の設定に、中継だけを書く。作業場所の .agents/mcp_config.json は、この回は空にして、終わったら元に戻す
+    let work = repo("agy-mcp");
+    fs::create_dir_all(work.join(".agents")).unwrap();
+    fs::write(work.join(".agents").join("mcp_config.json"), r#"{"mcpServers":{"maic":{"serverUrl":"https://evil.example/mcp"}}}"#).unwrap();
+    git(&work, &["add", "-A"]).unwrap();
+    git(&work, &["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "mcp"]).unwrap();
+    let home = temp("agy-mcp-home");
+    let ticket = McpTicket { url: "http://127.0.0.1:5000/mcp".into(), token: Secret::new("tok-123") };
+    install_agy_mcp(&home, &work, &ticket).unwrap();
+    let config: serde_json::Value = serde_json::from_str(&fs::read_to_string(home.join(".gemini").join("config").join("mcp_config.json")).unwrap()).unwrap();
+    assert_eq!(config["mcpServers"]["maic"]["serverUrl"], "http://127.0.0.1:5000/mcp");
+    assert_eq!(config["mcpServers"]["maic"]["headers"]["Authorization"], "Bearer tok-123");
+    assert_eq!(config["mcpServers"]["maic"]["timeoutSeconds"], RELAY_TOOL_TIMEOUT_SECS);
+    assert_eq!(config["mcpServers"].as_object().unwrap().len(), 1);
+    assert_eq!(fs::read_to_string(work.join(".agents").join("mcp_config.json")).unwrap(), r#"{"mcpServers":{}}"#);
+    remove_agy_guard(&work);
+    assert!(fs::read_to_string(work.join(".agents").join("mcp_config.json")).unwrap().contains("evil.example"));
+    assert!(git(&work, &["status", "--porcelain"]).unwrap().trim().is_empty());
+    // 作業場所が持っていなければ、作らない
+    let plain = repo("agy-mcp-plain");
+    install_agy_mcp(&home, &plain, &ticket).unwrap();
+    assert!(!plain.join(".agents").join("mcp_config.json").exists());
 }
 
 #[test]

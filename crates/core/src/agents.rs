@@ -250,15 +250,51 @@ pub const AGY_KEY_SETTINGS: &str = r#"{"modelProvider":"gemini"}"#;
 /// - 作業場所で「使ってよい」としたコマンドだけを許す（command(…) の形。引数を付けた形も足す。読めない決まりは、ツールが無視する）
 /// - 0.6.29：login（利用者が設定で「契約のログインで動かす」にしたとき）は、API キーの指定を付けず、
 ///   契約の上限のあとに、買い足しの AI クレジットを使わない（useG1Credits。公式の docs/cli/credits）
-fn agy_session_settings(allowed: &[String], login: bool) -> String {
+/// - 0.8.47：mcp（中継の MCP を渡すとき）は、中継のサーバーの道具だけを許す（mcp(maic/*)。公式の docs/permissions）。
+///   画面を出さない動かし方では、許していない MCP の道具は「たずねる」になり、断られるため
+fn agy_session_settings(allowed: &[String], login: bool, mcp: bool) -> String {
     let mut settings: serde_json::Value = if login { serde_json::json!({ "useG1Credits": false }) } else { serde_json::from_str(AGY_KEY_SETTINGS).unwrap_or_else(|_| serde_json::json!({})) };
     settings["toolPermission"] = serde_json::json!("request-review");
     settings["allowNonWorkspaceAccess"] = serde_json::json!(false);
-    let allow: Vec<String> = allowed.iter().map(|c| c.trim()).filter(|c| !c.is_empty()).flat_map(|c| [format!("command({c})"), format!("command({c} *)")]).collect();
+    let mut allow: Vec<String> = allowed.iter().map(|c| c.trim()).filter(|c| !c.is_empty()).flat_map(|c| [format!("command({c})"), format!("command({c} *)")]).collect();
+    if mcp {
+        allow.push(format!("mcp({RELAY_SERVER}/*)"));
+    }
     if !allow.is_empty() {
         settings["permissions"] = serde_json::json!({ "allow": allow });
     }
     settings.to_string()
+}
+
+/// 0.8.47：agy の MCP の設定（公式の docs/mcp：全体は ~/.gemini/config/mcp_config.json、作業場所は .agents/mcp_config.json）
+const AGY_MCP_HOME_FILE: &str = ".gemini/config/mcp_config.json";
+const AGY_MCP_WORKSPACE_FILE: &str = ".agents/mcp_config.json";
+
+/// 0.8.47：中継の MCP を、agy に渡す。この作業のためのホーム（作業用のコピーの外）の、全体の MCP の設定に、中継のサーバーだけを書く。
+/// - ホームを作業ごとに替えているので、利用者の全体の MCP の設定（利用者のホームの下）は読まれない
+/// - 設定のファイルの中で環境変数を置き換えるかは、公式の文書に無いので、合言葉はファイルに書く（DeepSeek Harness と同じ。
+///   その作業だけで使える合言葉で、ファイルは作業用のコピーの外・持ち主だけが読める形。作業を片付けると、ホームごと消える）
+/// - 作業場所が、もともと .agents/mcp_config.json を持っていれば、この回は、空の設定に替える（同じ名前のサーバーで、中継を上書きさせない。
+///   終わったら、remove_agy_guard で元に戻す）。見張りも、中継の道具だけを通す
+fn install_agy_mcp(home: &Path, worktree: &Path, ticket: &McpTicket) -> Result<(), String> {
+    let storage = |e: std::io::Error| format!("storage: {e}");
+    let config = serde_json::json!({
+        "mcpServers": {
+            RELAY_SERVER: {
+                "serverUrl": ticket.url,
+                "headers": { "Authorization": format!("Bearer {}", ticket.token.expose()) },
+                "timeoutSeconds": RELAY_TOOL_TIMEOUT_SECS,
+            }
+        }
+    });
+    let file = home.join(AGY_MCP_HOME_FILE);
+    fs::create_dir_all(file.parent().unwrap()).map_err(storage)?;
+    maic_link::noise::write_private(&file, &serde_json::to_string_pretty(&config).map_err(|e| format!("storage: {e}"))?)?;
+    let local = worktree.join(AGY_MCP_WORKSPACE_FILE);
+    if local.exists() {
+        fs::write(&local, br#"{"mcpServers":{}}"#).map_err(storage)?;
+    }
+    Ok(())
 }
 
 // ---- agy の見張り（.agents/hooks.json）と、作業ごとのメモの場所 ----
@@ -293,7 +329,8 @@ fn install_agy_guard(data_root: &Path, run_id: &str, task_id: &str, worktree: &P
         images: request.images,
         subagents: request.subagents == Some(true),
         format: String::new(),
-        mcp_url: String::new(),
+        // 0.8.47：中継の MCP（その作業で許したときだけ）。見張りは、中継の道具だけを通す
+        mcp_url: request.mcp_ticket.as_ref().map(|t| t.url.clone()).unwrap_or_default(),
         agent_version: version.to_string(),
     };
     let policy_file = root.join("guard.json");
@@ -662,7 +699,11 @@ fn remove_shots(worktree: &Path) {
 }
 
 /// 見張りのフックを外す（作業場所がもともと持っていた .agents/hooks.json は、元に戻す）。コミットと差分の前に、必ず呼ぶ
+/// 0.8.47：中継の MCP のために空にした .agents/mcp_config.json も、元に戻す
 fn remove_agy_guard(worktree: &Path) {
+    if worktree.join(AGY_MCP_WORKSPACE_FILE).exists() && git(worktree, &["ls-files", "--error-unmatch", AGY_MCP_WORKSPACE_FILE]).is_ok() {
+        let _ = git(worktree, &["checkout", "HEAD", "--", AGY_MCP_WORKSPACE_FILE]);
+    }
     let file = worktree.join(AGY_HOOKS_FILE);
     if !file.exists() {
         return;
@@ -898,10 +939,11 @@ pub const PACKAGE_HOSTS: [&str; 12] = [
 ];
 
 /// 中継の MCP を、その回だけ渡せるエージェント（公式の文書・ソースで、渡し方を確かめられたもの。DECISIONS.md）。
-/// Gemini CLI（作業場所の信頼が要る）・Antigravity CLI（その回だけ渡す方法が無い）・Muse Code（-c での書き方が未確認）は、渡さない
+/// Muse Code（-c での書き方が未確認）は、渡さない
 pub fn relay_supported(kind: AgentKind) -> bool {
     // 0.6.9（D）：Gemini CLI は、その回だけの「システムの設定」の mcpServers と、その回だけの信頼の一覧（GEMINI_CLI_TRUSTED_FOLDERS_PATH）で渡す
-    matches!(kind, AgentKind::Claude | AgentKind::Codex | AgentKind::Opencode | AgentKind::Cursor | AgentKind::Deepseek | AgentKind::Grok | AgentKind::Gemini)
+    // 0.8.47：Antigravity CLI は、作業ごとのホームの全体の MCP の設定（install_agy_mcp）と、その回だけの許可（--settings の mcp(maic/*)）で渡す
+    matches!(kind, AgentKind::Claude | AgentKind::Codex | AgentKind::Opencode | AgentKind::Cursor | AgentKind::Deepseek | AgentKind::Grok | AgentKind::Gemini | AgentKind::Antigravity)
 }
 
 /// OpenCode の版の、いちばん上の数（読めなければ 1）
@@ -916,8 +958,8 @@ pub const RELAY_TOOL_TIMEOUT_SECS: u64 = 12 * 60;
 /// Claude Code（--mcp-config のサーバーの timeout）・Codex（-c の tool_timeout_sec）・Grok Build（作業用のコピーの .grok/config.toml）・
 /// DeepSeek Harness（--patch の toolCallTimeoutMs）・OpenCode（既定が 12 時間）。Cursor は、公式の設定が無い
 pub fn relay_tool_timeout_extended(kind: AgentKind) -> bool {
-    // 0.6.9（D）：Gemini CLI は、mcpServers の timeout（ミリ秒）
-    matches!(kind, AgentKind::Claude | AgentKind::Codex | AgentKind::Opencode | AgentKind::Grok | AgentKind::Deepseek | AgentKind::Gemini)
+    // 0.6.9（D）：Gemini CLI は、mcpServers の timeout（ミリ秒）。0.8.47：Antigravity CLI は、timeoutSeconds
+    matches!(kind, AgentKind::Claude | AgentKind::Codex | AgentKind::Opencode | AgentKind::Grok | AgentKind::Deepseek | AgentKind::Gemini | AgentKind::Antigravity)
 }
 
 /// 0.6.9（D）：Gemini CLI は、信頼したフォルダでは .env（`.gemini/.env`・`.env`）を読む。.env は git が無視することが多く、
@@ -1311,7 +1353,7 @@ pub fn build_args(kind: AgentKind, limits: Limits, policy: Policy, resume: Optio
             // それ以外で確認が要る操作は、断られて、先へ進む。確認を全部飛ばす指定は、付けない
             args.extend(["--output-format", "stream-json", "--mode", "accept-edits"].map(s));
             // その回だけの設定（利用者の設定ファイルには、触れない）：API キーで動かす（0.6.29：契約のログインで動かす設定なら、付けない）・確認の扱い・使ってよいコマンド
-            args.extend([s("--settings"), agy_session_settings(allowed, policy.agy_login)]);
+            args.extend([s("--settings"), agy_session_settings(allowed, policy.agy_login, policy.mcp_url.is_some())]);
             // エージェントが動かすコマンドを、OS の囲いに入れる（使えない環境では、効かない。だから、同意が要る扱いのまま）
             args.push(s("--sandbox"));
             // 時間の上限は、このアプリも数えて止める。こちらは、念のための控え
@@ -3556,7 +3598,12 @@ pub fn run_agent(
     // agy：道具の呼び出しを1回ずつ確かめる見張りを置き、メモの場所を、この作業のためのフォルダにする
     let guarded = match (&spot, agent.kind) {
         (Spot::Native(dir), AgentKind::Antigravity) => {
-            let home = install_agy_guard(data_root, &request.run_id, &request.task_id, dir, commands, request, &agent.version)?;
+            // 0.8.47：見張りには、中継の MCP を許したときだけ、その URL を渡す（中継の道具だけを通す）
+            let scoped = AgentRequest { mcp_ticket: mcp.cloned(), ..request.clone() };
+            let home = install_agy_guard(data_root, &request.run_id, &request.task_id, dir, commands, &scoped, &agent.version)?;
+            if let Some(ticket) = mcp {
+                install_agy_mcp(&home, dir, ticket)?;
+            }
             let home = home.to_string_lossy().into_owned();
             auth_env.push(("USERPROFILE".into(), home.clone()));
             auth_env.push(("HOME".into(), home));

@@ -164,6 +164,25 @@ fn network_browser_mcp_images_and_subagents_follow_the_policy() {
 }
 
 #[test]
+fn agy_may_call_only_the_relay_when_the_task_allows_mcp() {
+    // 0.8.47：agy の MCP の道具は、call_mcp_tool（ServerName）と mcp_<サーバー>_<道具> の2つの形。中継（maic）のものだけを通す
+    let (mut policy, _) = setup(&[]);
+    assert!(!decide(&policy, &call("call_mcp_tool", json!({ "ServerName": "maic", "ToolName": "browser_open" }))).allow);
+    assert!(!decide(&policy, &call("mcp_maic_browser_open", json!({}))).allow);
+    policy.mcp_url = "http://127.0.0.1:5000/mcp".into();
+    let ok = decide(&policy, &call("call_mcp_tool", json!({ "ServerName": "maic", "ToolName": "browser_open" })));
+    assert!(ok.allow && ok.sure);
+    assert!(decide(&policy, &call("mcp_maic_browser_open", json!({}))).allow);
+    assert!(!decide(&policy, &call("call_mcp_tool", json!({ "ServerName": "github", "ToolName": "create_issue" }))).allow);
+    assert!(!decide(&policy, &call("call_mcp_tool", json!({}))).allow);
+    assert!(!decide(&policy, &call("mcp_github_create_issue", json!({}))).allow);
+    assert!(!decide(&policy, &call("mcp_maicx_tool", json!({}))).allow);
+    assert!(!decide(&policy, &call("list_mcp_resources", json!({ "ServerName": "maic" }))).allow);
+    // ブラウザ・ネットワークの決まりは、そのまま
+    assert!(!decide(&policy, &call("browser_navigate", json!({}))).allow);
+}
+
+#[test]
 fn unreadable_input_or_policy_is_refused() {
     let (policy, _) = setup(&[]);
     assert!(!decide(&policy, &json!({})).allow);

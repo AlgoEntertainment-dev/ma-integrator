@@ -248,6 +248,21 @@ fn decide_cursor(policy: &GuardPolicy, input: &Value) -> Decision {
 }
 
 fn decide_tool(policy: &GuardPolicy, name: &str, args: &Value, here: Option<&str>) -> Decision {
+    // 0.8.47：中継の MCP（その作業で許したときだけ）。agy の MCP の道具は、call_mcp_tool（ServerName にサーバーの名前）と、
+    // mcp_<サーバー>_<道具> の2つの形（agy 1.5 の中の定義で確かめた）。中継（maic）のものだけを通し、ほかのサーバーは、下で断る
+    if !policy.mcp_url.is_empty() {
+        if name == "call_mcp_tool" {
+            let server = ["ServerName", "serverName", "server_name", "server"].iter().find_map(|k| args.get(*k).and_then(Value::as_str)).unwrap_or_default();
+            return if server == crate::agents::RELAY_SERVER {
+                Decision::allow_sure()
+            } else {
+                Decision::deny("この作業では、その MCP の道具は使えません（このアプリの決まり）")
+            };
+        }
+        if name.starts_with(&format!("mcp_{}_", crate::agents::RELAY_SERVER)) {
+            return Decision::allow_sure();
+        }
+    }
     if name.starts_with("browser") || name.contains("mcp") || ALWAYS_DENIED.contains(&name) {
         return Decision::deny(format!("この作業では、{name} は使えません（このアプリの決まり）"));
     }
