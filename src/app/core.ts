@@ -11,6 +11,7 @@ import {
   AGENT_MCP_RELAY,
   AGENT_MODEL_CHOICES,
   agentBilling,
+  modelChoicesOf,
   type CliStatus,
   AGENT_PROVIDER_ID,
   CLI_PROVIDER_ID,
@@ -399,11 +400,15 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
         // 0.6.33：席にだけ使う CLI（GitHub Copilot CLI・Kiro CLI）は、作業者の候補に出さない
         .filter((a) => WORKER_AGENT_KINDS.includes(a.kind))
         .flatMap((a) => {
-          const billing = agentBilling(a.kind, a.keyBilled, statuses?.find((s) => s.kind === a.kind)?.method)
+          const status = statuses?.find((s) => s.kind === a.kind)
+          const billing = agentBilling(a.kind, a.keyBilled, status?.method)
+          // 0.8.48：モデルの候補は、CLI の公式の一覧のコマンドで取れたもの（Codex CLI・Antigravity CLI）を先に使う。
+          // API キー（従量）で動く Antigravity CLI には出さない（キーで使えるモデルの名前が、公式の文書に無いため。既定のモデルで動かす）
+          const choices = a.kind === 'antigravity' && billing === 'key' ? [] : modelChoicesOf(status, AGENT_MODEL_CHOICES[a.kind])
           return [
             { id: a.kind, name: `${AGENT_LABEL[a.kind]}（${a.version}）`, agentIsolated: a.isolated === true, billing },
             // モデルを選べるエージェントは、モデルごとの候補も出す（席のモデルIDは「種類:モデル」）
-            ...(AGENT_MODEL_CHOICES[a.kind] ?? []).map((model) => ({ id: `${a.kind}:${model}`, name: `${AGENT_LABEL[a.kind]}（${model}）`, agentIsolated: a.isolated === true, billing })),
+            ...choices.map((model) => ({ id: `${a.kind}:${model.id}`, name: `${AGENT_LABEL[a.kind]}（${model.name}）`, agentIsolated: a.isolated === true, billing })),
           ]
         })
     },

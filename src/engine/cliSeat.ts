@@ -50,9 +50,13 @@ export const isOptInCliKind = (kind: string): boolean => (OPT_IN_CLI_SEAT_KINDS 
 /** 0.6.26：設定でオンにする CLI（0.6.34 から Gemini CLI・Kiro CLI。0.6.30 から、Antigravity CLI は入らない）。最初の席・「契約だけで始める」・最後に選んだ席にしない */
 export const isManualCliKind = (kind: string): boolean => isGoogleOptInCliKind(kind) || isOptInCliKind(kind)
 
-/** 席の一覧に出す、モデルの候補（無印＝その CLI の既定も、いつも出す）。OpenCode で Anthropic のモデルは、選べない */
+/**
+ * 席の一覧に出す、モデルの候補（無印＝その CLI の既定も、いつも出す）。OpenCode で Anthropic のモデルは、選べない。
+ * 0.8.48：Codex CLI・Antigravity CLI は、CLI の公式の一覧のコマンドで、そのアカウントで使えるものを取る（CliStatus の models）。
+ * Claude Code は、別名（CLI の側で、いつも新しいモデルを指す。公式の cli-reference に fable も）。GitHub Copilot CLI は auto（Copilot が選ぶ）
+ */
 export const CLI_MODEL_CHOICES: Record<CliSeatKind, readonly string[]> = {
-  claude: ['opus', 'sonnet', 'haiku'],
+  claude: ['opus', 'sonnet', 'haiku', 'fable'],
   codex: [],
   opencode: ['openai/gpt-5.5', 'deepseek/deepseek-v4-pro', 'xai/grok-4.7'],
   cursor: ['auto'],
@@ -60,7 +64,7 @@ export const CLI_MODEL_CHOICES: Record<CliSeatKind, readonly string[]> = {
   gemini: [],
   grok: [],
   muse: [],
-  copilot: [],
+  copilot: ['auto'],
   kiro: [],
 }
 
@@ -172,6 +176,23 @@ export interface CliStatus {
   method: 'subscription' | 'key' | null
   /** 0.6.56：ログインのほかに要るもの（payment＝支払い方法の登録。Muse Code） */
   need?: 'payment'
+  /** 0.8.48：そのアカウントで、いま使えるモデル（CLI の公式の一覧のコマンドから。Codex CLI・Antigravity CLI） */
+  models?: CliModel[]
+}
+
+/** 0.8.48：CLI で使えるモデル（id＝--model に渡す名前、name＝表示名） */
+export interface CliModel {
+  id: string
+  name: string
+}
+
+/**
+ * 0.8.48：席・作業者の候補に出すモデル。CLI の公式の一覧のコマンドで取れたものを先に使い、取れなければ固定の候補
+ * （Claude Code の別名など、CLI の側で、いつも新しいモデルを指すもの）
+ */
+export function modelChoicesOf(status: Pick<CliStatus, 'models'> | undefined, fallback: readonly string[] | undefined): CliModel[] {
+  if (status?.models?.length) return status.models
+  return (fallback ?? []).map((id) => ({ id, name: id }))
 }
 
 /** 0.6.58：確かめるコマンドが無い CLI（GitHub Copilot CLI）を、1回だけ聞いて確かめた結果。reason：policy・login・timeout・failed */
@@ -263,14 +284,17 @@ export function createCliSeatProvider(o: CliSeatProviderOptions): Provider {
         if (!kind || s.loggedIn !== true) continue
         const common = { supportsJsonSchema: true, supportsImages: kind !== 'cursor', supportsPdf: false, supportsWebSearch: kind !== 'cursor', billing: cliBilling(kind, s.method) }
         out.push({ id: kind, name: cliName(kind), ...common })
-        for (const model of CLI_MODEL_CHOICES[kind]) out.push({ id: `${kind}:${model}`, name: `${AGENT_LABEL[kind]}（${model}）`, ...common })
+        for (const model of modelChoicesOf(s, CLI_MODEL_CHOICES[kind])) out.push({ id: `${kind}:${model.id}`, name: `${AGENT_LABEL[kind]}（${model.name}）`, ...common })
       }
       // 0.6.30：Antigravity CLI は、設定なしで出す。ログインを確かめる公式のコマンドが無いので、登録してあれば出す
       // （ログインしていなければ、呼んだときに「ログインしていない」と出る）。作業フォルダの外（添付の画像の置き場）を読ませず、Web も読ませない
       for (const s of statuses) {
         const kind = LOGIN_AT_CALL_CLI_SEAT_KINDS.find((k) => k === s.kind)
         if (!kind || s.loggedIn === false) continue
-        out.push({ id: kind, name: cliName(kind), supportsJsonSchema: true, supportsImages: false, supportsPdf: false, supportsWebSearch: false, billing: cliBilling(kind, s.method) })
+        const common = { supportsJsonSchema: true, supportsImages: false, supportsPdf: false, supportsWebSearch: false, billing: cliBilling(kind, s.method) }
+        out.push({ id: kind, name: cliName(kind), ...common })
+        // 0.8.48：モデルの候補も（Antigravity CLI は agy models から。GitHub Copilot CLI は auto）
+        for (const model of modelChoicesOf(s, CLI_MODEL_CHOICES[kind])) out.push({ id: `${kind}:${model.id}`, name: `${AGENT_LABEL[kind]}（${model.name}）`, ...common })
       }
       // 0.6.23：Gemini CLI は、設定でオンにしたときだけ。名前に、いつも規約の注意を入れる
       for (const s of statuses) {

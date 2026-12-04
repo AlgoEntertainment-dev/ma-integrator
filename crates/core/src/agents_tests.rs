@@ -2220,6 +2220,41 @@ fn each_cli_gets_its_own_switches_for_the_network_and_the_relay() {
 }
 
 #[test]
+fn antigravity_workers_get_the_chosen_model() {
+    // 0.8.48：agy の作業者にも、選んだモデルを --model で渡す（公式の docs/cli/headless）。選ばなければ付けない（agy の既定）
+    let dir = Path::new("/w/t1");
+    let with = |model: Option<&str>| {
+        build_args(
+            AgentKind::Antigravity,
+            Limits::default(),
+            Policy {
+                allowed: &[],
+                network: false,
+                sandbox: true,
+                settings_file: None,
+                subagents: None,
+                images: false,
+                model,
+                mcp_url: None,
+                project: false,
+                own_mcp: false,
+                own_mcp_off: &[],
+                agy_login: true,
+            },
+            None,
+            dir,
+        )
+        .unwrap()
+    };
+    let args = with(Some("gemini-4-neon-high"));
+    let at = args.iter().position(|a| a == "--model").unwrap();
+    assert_eq!(args[at + 1], "gemini-4-neon-high");
+    assert!(!with(None).iter().any(|a| a == "--model"));
+    // 名前の形が正しくないものは、渡さない
+    assert!(check_model(AgentKind::Antigravity, Some("x; rm -rf /")).is_err());
+}
+
+#[test]
 fn antigravity_gets_the_relay_in_its_own_home_and_only_the_relay_tools_are_allowed() {
     // その回だけの設定：中継の道具だけを許す（ほかの MCP の道具は、たずねる＝画面なしでは断られる）
     let on = access_args(AgentKind::Antigravity, false, Some("http://127.0.0.1:5000/mcp"));

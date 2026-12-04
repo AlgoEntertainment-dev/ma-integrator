@@ -1152,7 +1152,12 @@ impl Host {
     pub fn cli_status(&self, only: Option<agents::AgentKind>) -> Vec<agents::cli_seat::CliStatus> {
         // 0.6.33：席にできる CLI は、全部返す（確かめるコマンドが無い Muse Code も。前は返さず、オンにしても席の候補に出なかった）
         let agents = self.agents.lock().unwrap().clone();
-        agents.iter().filter(|a| agents::cli_seat::is_seat_kind(a.kind) && only.is_none_or(|k| k == a.kind)).map(agents::cli_seat::cli_status).collect()
+        // 0.8.48：CLI ごとに数秒〜25秒かかる（モデルの一覧も取る）ので、並べて確かめる
+        let list: Vec<&agents::AgentInfo> = agents.iter().filter(|a| agents::cli_seat::is_seat_kind(a.kind) && only.is_none_or(|k| k == a.kind)).collect();
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = list.iter().map(|a| scope.spawn(move || agents::cli_seat::cli_status(a))).collect();
+            handles.into_iter().filter_map(|h| h.join().ok()).collect()
+        })
     }
 
     /// その CLI のログインのコマンドを、新しいターミナルで動かす（ログインは、利用者が、そのターミナルで進める）

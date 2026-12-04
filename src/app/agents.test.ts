@@ -102,9 +102,9 @@ describe('エージェントの席を使える条件', () => {
     expect(r.core.getState().models.agent?.list).toEqual([{ id: 'codex', name: 'Codex CLI（疑似 0.144.0）', agentIsolated: true, billing: 'unknown' }])
     // 登録が変わると、一覧も変わる
     await r.dev.admin.register('claude', 'C:\\dev\\fake\\claude.exe')
-    // Claude Code は、既定と、選べるモデル（sonnet・opus・haiku。0.6.5）の4つが載る
-    await until(() => r.core.getState().models.agent?.list.length === 5, 'registered')
-    expect(r.core.getState().models.agent?.list.map((m) => m.id)).toEqual(expect.arrayContaining(['claude', 'claude:sonnet', 'claude:opus', 'claude:haiku']))
+    // Claude Code は、既定と、選べるモデル（sonnet・opus・haiku。0.6.5。0.8.48 から fable も）の5つが載る
+    await until(() => r.core.getState().models.agent?.list.length === 6, 'registered')
+    expect(r.core.getState().models.agent?.list.map((m) => m.id)).toEqual(expect.arrayContaining(['claude', 'claude:sonnet', 'claude:opus', 'claude:haiku', 'claude:fable']))
     // 見つけた候補に無い場所は、登録できない
     await expect(r.dev.admin.register('claude', 'C:\\evil\\claude.exe')).rejects.toThrow('agent_not_registered')
     await setUp(r)

@@ -663,6 +663,74 @@ pub struct CliStatus {
     /// 0.6.56：ログインのほかに要るもの（payment＝支払い方法の登録。Muse Code）。画面の手引きが、次の一歩として出す
     #[serde(skip_serializing_if = "Option::is_none")]
     pub need: Option<String>,
+    /// 0.8.48：そのアカウントで、いま使えるモデル（CLI 自身の公式の一覧のコマンドから。取れなければ空）
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub models: Vec<CliModel>,
+}
+
+/// 0.8.48：CLI で使えるモデル（名前＝--model に渡すもの・表示名）。一覧のコマンドの出力のほかのもの（アカウントなど）は、返さない
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CliModel {
+    pub id: String,
+    pub name: String,
+}
+
+/// 0.8.48：一度に返すモデルの数の上限
+const MODELS_MAX: usize = 60;
+
+/// 0.8.48：その CLI で使えるモデルの一覧を出す、公式のコマンド（ログインの確かめとは別に呼ぶもの。AI は呼ばない）。
+/// - Codex CLI：codex debug models（codex --help の debug の「Render the raw model catalog as JSON」。0.170.0 で確かめた）
+/// - Antigravity CLI：ログインの確かめの agy models（「List available models」）の出力から拾うので、ここには無い
+/// - Claude Code・GitHub Copilot CLI ほか：一覧のコマンドが公式に無い（Claude Code は、別名が CLI の側でいつも新しいモデルを指す）
+pub fn models_args(kind: AgentKind) -> Option<&'static [&'static str]> {
+    match kind {
+        AgentKind::Codex => Some(&["debug", "models"]),
+        _ => None,
+    }
+}
+
+fn add_model(out: &mut Vec<CliModel>, id: &str, name: &str) {
+    let id = id.trim();
+    if out.len() >= MODELS_MAX || !crate::agents::valid_model(id) || out.iter().any(|m| m.id == id) {
+        return;
+    }
+    let name: String = name.chars().filter(|c| !c.is_control()).collect::<String>().trim().chars().take(100).collect();
+    out.push(CliModel { id: id.to_string(), name: if name.is_empty() { id.to_string() } else { name } });
+}
+
+/// 0.8.48：一覧のコマンドの出力から、モデルの名前と表示名を読む（名前は、--model に渡せる形のものだけ）
+pub fn read_models(kind: AgentKind, output: &str) -> Vec<CliModel> {
+    let mut out = Vec::new();
+    match kind {
+        // {"models":[{"slug","display_name","visibility":"list"|"hide","priority",…}]}。CLI が一覧に見せる（list）ものだけを、priority の順に
+        AgentKind::Codex => {
+            let Some(start) = output.find('{') else {
+                return out;
+            };
+            let Some(Ok(json)) = serde_json::Deserializer::from_str(&output[start..]).into_iter::<serde_json::Value>().next() else {
+                return out;
+            };
+            let mut list: Vec<&serde_json::Value> =
+                json.get("models").and_then(|m| m.as_array()).map(|a| a.iter().filter(|m| m.get("visibility").and_then(|v| v.as_str()) == Some("list")).collect()).unwrap_or_default();
+            list.sort_by_key(|m| m.get("priority").and_then(|p| p.as_i64()).unwrap_or(i64::MAX));
+            for m in list {
+                if let Some(id) = m.get("slug").and_then(|v| v.as_str()) {
+                    add_model(&mut out, id, m.get("display_name").and_then(|v| v.as_str()).unwrap_or(id));
+                }
+            }
+        }
+        // 「名前<TAB>表示名」の行（2026-12-04 に、この PC の agy で確かめた）。ほかの行（Fetching available models... など）は読まない
+        AgentKind::Antigravity => {
+            for line in output.lines() {
+                let cols: Vec<&str> = line.split('\t').collect();
+                if cols.len() >= 2 && !cols[1].trim().is_empty() {
+                    add_model(&mut out, cols[0], cols[1]);
+                }
+            }
+        }
+        _ => {}
+    }
+    out
 }
 
 /// 0.6.58：ログインを前もって確かめられない CLI（GitHub Copilot CLI）が、本当に動くかを、1回だけ聞いて確かめた結果。
@@ -918,10 +986,28 @@ pub fn cli_status(agent: &AgentInfo) -> CliStatus {
     full.extend(args.iter().map(|a| a.to_string()));
     // 0.6.26：Grok Build は、確かめに時間がかかることがあるので、長めに待つ（公式に秒数の記載は無い）。自動の更新も止める
     let secs = if agent.kind == AgentKind::Grok { 25 } else { 15 };
-    match run_capture(Path::new(&agent.program), &full, Duration::from_secs(secs), &opt_in_seat_env(agent.kind)) {
-        Some((code, output)) => read_status(agent.kind, code, &output),
+    let mut status = match run_capture(Path::new(&agent.program), &full, Duration::from_secs(secs), &opt_in_seat_env(agent.kind)) {
+        Some((code, output)) => {
+            let mut status = read_status(agent.kind, code, &output);
+            // 0.8.48：Antigravity CLI の確かめ（agy models）は、そのままモデルの一覧
+            if status.logged_in == Some(true) {
+                status.models = read_models(agent.kind, &output);
+            }
+            status
+        }
         None => CliStatus { kind: Some(agent.kind), ..Default::default() },
+    };
+    // 0.8.48：ログインしてあれば、そのアカウントで使えるモデルを、CLI の公式の一覧のコマンドで取る（20 秒まで。取れなければ空）
+    if status.logged_in == Some(true) {
+        if let Some(args) = models_args(agent.kind) {
+            let mut full = agent.prefix.clone();
+            full.extend(args.iter().map(|a| a.to_string()));
+            if let Some((Some(0), output)) = run_capture(Path::new(&agent.program), &full, Duration::from_secs(20), &opt_in_seat_env(agent.kind)) {
+                status.models = read_models(agent.kind, &output);
+            }
+        }
     }
+    status
 }
 
 /// プログラムを起動して、終わりの番号と、標準出力・標準エラー出力（つないだもの）を返す
@@ -1422,9 +1508,35 @@ Available models:
     }
 
     #[test]
+    fn models_are_read_from_the_official_list_commands() {
+        // Codex：codex debug models の JSON。見せる（list）ものだけを priority の順に。後ろに標準エラー出力が付いても読む
+        let codex = r#"{"models":[
+            {"slug":"gpt-6.1-terra","display_name":"GPT-6.1 Terra","visibility":"list","priority":3},
+            {"slug":"gpt-reserve","display_name":"GPT-Reserve","visibility":"hide","priority":4},
+            {"slug":"gpt-6.2-sol","display_name":"GPT-6.2-Sol","visibility":"list","priority":1},
+            {"slug":"bad name; rm","display_name":"x","visibility":"list","priority":2}
+        ]}
+warning: something"#;
+        let got = read_models(AgentKind::Codex, codex);
+        assert_eq!(got, vec![CliModel { id: "gpt-6.2-sol".into(), name: "GPT-6.2-Sol".into() }, CliModel { id: "gpt-6.1-terra".into(), name: "GPT-6.1 Terra".into() }]);
+        assert!(read_models(AgentKind::Codex, "error: not logged in").is_empty());
+        assert_eq!(models_args(AgentKind::Codex), Some(&["debug", "models"][..]));
+        assert_eq!(models_args(AgentKind::Claude), None);
+        // Antigravity：agy models の「名前<TAB>表示名」の行。前置きの行・同じ名前は読まない
+        let agy = "Fetching available models...\ngemini-4-neon-high\tGemini 4 Neon (High)\nclaude-opus-5-5-high\tClaude Opus 5.5 (High)\ngemini-4-neon-high\tdup\n\tno name\n";
+        let got = read_models(AgentKind::Antigravity, agy);
+        assert_eq!(got.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["gemini-4-neon-high", "claude-opus-5-5-high"]);
+        assert_eq!(got[1].name, "Claude Opus 5.5 (High)");
+        // ほかの CLI は読まない。数の上限
+        assert!(read_models(AgentKind::Grok, "grok-build-0.1\tGrok").is_empty());
+        let many: String = (0..100).map(|i| format!("m-{i}\tM {i}\n")).collect();
+        assert_eq!(read_models(AgentKind::Antigravity, &many).len(), MODELS_MAX);
+    }
+
+    #[test]
     fn login_status_is_read_without_keeping_the_output() {
         let claude = read_status(AgentKind::Claude, Some(0), r#"{"loggedIn":true,"authMethod":"claude.ai","email":"someone@example.com"}"#);
-        assert_eq!(claude, CliStatus { kind: Some(AgentKind::Claude), logged_in: Some(true), method: Some("subscription".into()), need: None });
+        assert_eq!(claude, CliStatus { kind: Some(AgentKind::Claude), logged_in: Some(true), method: Some("subscription".into()), need: None, models: Vec::new() });
         assert_eq!(read_status(AgentKind::Claude, Some(1), r#"{"loggedIn":false}"#).logged_in, Some(false));
         assert_eq!(read_status(AgentKind::Claude, Some(0), r#"{"loggedIn":true,"authMethod":"api_key"}"#).method.as_deref(), Some("key"));
         assert_eq!(read_status(AgentKind::Codex, Some(0), "\nLogged in using ChatGPT").method.as_deref(), Some("subscription"));

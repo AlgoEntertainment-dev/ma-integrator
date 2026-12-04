@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reviewerChoices } from '../catalog'
-import { cliKindOf, cliModelOf, cliPrompt, createCliSeatProvider, isGoogleCliSeat, isManualCliSeat, LOGIN_AT_CALL_CLI_SEAT_KINDS, OPT_IN_CLI_SEAT_KINDS, readCliOutcome, type CliChatInput, type CliChatOutcome, type CliSeatHost } from './cliSeat'
+import { cliKindOf, cliModelOf, cliPrompt, createCliSeatProvider, isGoogleCliSeat, isManualCliSeat, LOGIN_AT_CALL_CLI_SEAT_KINDS, modelChoicesOf, OPT_IN_CLI_SEAT_KINDS, readCliOutcome, type CliChatInput, type CliChatOutcome, type CliSeatHost } from './cliSeat'
 import { canPlayCheck } from './manager'
 import { vendorOfSeat, WORKER_AGENT_KINDS, isSeatOnlyAgentKind } from './agents'
 import { RunContext } from './runner'
@@ -34,6 +34,28 @@ function fakeHost(outcome: (input: CliChatInput) => CliChatOutcome): CliSeatHost
 }
 
 describe('契約で動く席（CLI の席）', () => {
+  it('0.8.48：モデルの候補は、CLI の公式の一覧のコマンドで取れたもの（そのアカウントで使えるもの）を出す。取れなければ固定の候補', async () => {
+    expect(modelChoicesOf({ models: [{ id: 'gpt-6.2-sol', name: 'GPT-6.2-Sol' }] }, ['old'])).toEqual([{ id: 'gpt-6.2-sol', name: 'GPT-6.2-Sol' }])
+    expect(modelChoicesOf({ models: [] }, ['opus'])).toEqual([{ id: 'opus', name: 'opus' }])
+    expect(modelChoicesOf(undefined, undefined)).toEqual([])
+    const host = fakeHost(() => ok([{ type: 'result', status: 'success', response: 'はい' }]))
+    host.status = async () => [
+      { kind: 'claude', loggedIn: true, method: 'subscription' },
+      { kind: 'codex', loggedIn: true, method: 'subscription', models: [{ id: 'gpt-6.2-sol', name: 'GPT-6.2-Sol' }, { id: 'gpt-6-luna', name: 'GPT-6-Luna' }] },
+      { kind: 'antigravity', loggedIn: true, method: null, models: [{ id: 'gemini-4-neon-high', name: 'Gemini 4 Neon (High)' }] },
+      { kind: 'copilot', loggedIn: null, method: null },
+    ]
+    const list = await createCliSeatProvider({ host, newId: () => 'req-m' }).listModels()
+    const ids = list.map((m) => m.id)
+    // Claude Code は別名（fable も）。Codex は取れた一覧（表示名つき）。Antigravity も。Copilot は auto
+    expect(ids).toEqual(expect.arrayContaining(['claude:opus', 'claude:fable', 'codex', 'codex:gpt-6.2-sol', 'codex:gpt-6-luna', 'antigravity', 'antigravity:gemini-4-neon-high', 'copilot', 'copilot:auto']))
+    expect(list.find((m) => m.id === 'codex:gpt-6.2-sol')?.name).toBe('Codex CLI（GPT-6.2-Sol）')
+    expect(list.find((m) => m.id === 'antigravity:gemini-4-neon-high')).toMatchObject({ name: 'Antigravity CLI（Gemini 4 Neon (High)）', supportsImages: false, supportsWebSearch: false })
+    // 選んだモデルを、そのまま CLI に渡す
+    await createCliSeatProvider({ host, newId: () => 'req-m2' }).streamChat({ model: 'codex:gpt-6.2-sol', messages: [{ role: 'user', content: 'hi' }] })
+    expect(host.inputs[0]).toMatchObject({ kind: 'codex', model: 'gpt-6.2-sol' })
+  })
+
   it('席のモデルID「種類:モデル」を読む。会社は、使うモデルの会社', () => {
     expect(cliKindOf({ providerId: 'cli', modelId: 'claude:opus' })).toBe('claude')
     expect(cliModelOf({ providerId: 'cli', modelId: 'claude:opus' })).toBe('opus')

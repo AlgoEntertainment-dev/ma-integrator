@@ -116,7 +116,7 @@ export const AGENT_INSTALL_COMMAND: Partial<Record<AgentKind, { windows: string;
 export const AGENT_APP_KEY_KINDS: readonly AgentKind[] = ['opencode', 'deepseek', 'grok']
 
 /** モデルを選べるエージェント（席のモデルIDに「種類:モデル」の形で入れる） */
-export const AGENT_MODEL_KINDS: readonly AgentKind[] = ['claude', 'codex', 'opencode', 'cursor', 'deepseek', 'grok', 'muse']
+export const AGENT_MODEL_KINDS: readonly AgentKind[] = ['claude', 'codex', 'antigravity', 'opencode', 'cursor', 'deepseek', 'grok', 'muse']
 
 /**
  * 席の一覧に出す、モデルの候補（「種類:モデル」）。無印（そのツールの既定）も、いつも出す。
@@ -124,7 +124,8 @@ export const AGENT_MODEL_KINDS: readonly AgentKind[] = ['claude', 'codex', 'open
  */
 export const AGENT_MODEL_CHOICES: Partial<Record<AgentKind, readonly string[]>> = {
   // 0.6.5（ISSUES 139）：Claude Code は、別名（opus・sonnet・haiku。CLI の --model が受け付ける）で選べる。小さな作業は sonnet・haiku で、契約の枠を節約できる
-  claude: ['sonnet', 'opus', 'haiku'],
+  // 0.8.48：fable も（公式の cli-reference の別名）。Codex CLI・Antigravity CLI は、CLI の公式の一覧のコマンドで取る（固定の候補は持たない）
+  claude: ['sonnet', 'opus', 'haiku', 'fable'],
   opencode: ['openai/gpt-5.5', 'deepseek/deepseek-v4-pro', 'deepseek/deepseek-flash', 'xai/grok-4.7'],
   cursor: ['auto'],
   deepseek: ['deepseek-v4-pro', 'deepseek-flash'],

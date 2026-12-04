@@ -1356,6 +1356,10 @@ pub fn build_args(kind: AgentKind, limits: Limits, policy: Policy, resume: Optio
             args.extend([s("--settings"), agy_session_settings(allowed, policy.agy_login, policy.mcp_url.is_some())]);
             // エージェントが動かすコマンドを、OS の囲いに入れる（使えない環境では、効かない。だから、同意が要る扱いのまま）
             args.push(s("--sandbox"));
+            // 0.8.48：モデル（公式の docs/cli/headless の --model <slug>。無い名前なら、別のモデルに替えずに失敗する）
+            if let Some(model) = policy.model {
+                args.extend([s("--model"), s(model)]);
+            }
             // 時間の上限は、このアプリも数えて止める。こちらは、念のための控え
             if limits.time.as_secs() < UNLIMITED_TIME_SECS {
                 args.extend([s("--print-timeout"), format!("{}s", limits.time.as_secs() + 30)]);
