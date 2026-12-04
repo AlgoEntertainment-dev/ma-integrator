@@ -78,6 +78,10 @@ import {
   rejectCue,
   REPORT_INSTRUCTION,
   reportBrief,
+  unfinishedReportNote,
+  interjectionReportNote,
+  SOLO_DONE_CRITERIA,
+  UNATTENDED_RETRY_REASON,
   reviewInstruction,
   REVIEW_RETRY_CUE,
   REVIEW_SCHEMA,
@@ -125,7 +129,8 @@ const TASK_TRANSITIONS: Record<TaskStatus, readonly TaskStatus[]> = {
   // 完了は、「終わったら止めて見る」作業で、人が差し戻したときだけ、差し戻しに戻る。
   // 新しい「並列」で、終わった作業を、あとからレビューする・マネージャーに任せるときは、確認中に戻る
   done: ['rejected', 'reviewing'],
-  aborted: [],
+  // 0.6.65：人が見ていない実行（決まった時間）で、報告の前に、失敗で止まった作業をもう一度やる（rejected）・それを待っていた作業を待ちに戻す（waiting）
+  aborted: ['rejected', 'waiting'],
   // 中断は、保存してあった実行を読み込んだときにだけ付く。「続きから」で作業中に戻り、「残す」「捨てる」で中止になる
   interrupted: ['working', 'aborted'],
 }
@@ -282,6 +287,11 @@ export type CheckpointDecision =
   /** 0.6.0（A）：マネージャーが出し、人が承認した、まだ始まっていない作業の書き直し（新しい権限は、足さない） */
   | { taskId: string; action: 'amend'; tasks: { id: string; instruction?: string; doneCriteria?: string }[] }
   /**
+   * 0.6.65：人の話しかけから、マネージャーが足す、新しい作業（いまの作業は止めない。計画の後ろに足して、この実行の中で行う）。
+   * text は、人の話しかけ（この実行の中で足せなかったら、実行のあとで、新しい依頼として送る）
+   */
+  | { taskId: string; action: 'add'; tasks: { seatId: string; instruction: string; doneCriteria: string }[]; text: string }
+  /**
    * 0.6.0（A）：マネージャーが書き直しを出し、人の答えを待っているあいだ、その作業を始めない（on）。やめたら、外す（off）。
    * 待たずに始めると、承認しても、もう書き直せない（0.6.0 の試しで、そうなった）
    */
@@ -355,7 +365,7 @@ export const humanRejectReason = (notes: string): string =>
  * - replan：まだ始まっていない作業の、指示書と完成の条件を変えて、止めを外す
  */
 export function applyCheckpoint(plan: Plan, board: TaskState[], decision: CheckpointDecision): { plan: Plan; board: TaskState[] } {
-  if (decision.action === 'message' || decision.action === 'amend_hold') return { plan, board }
+  if (decision.action === 'message' || decision.action === 'amend_hold' || decision.action === 'add') return { plan, board }
   // 0.6.0（A）：まだ始まっていない作業の、指示書と完成の条件だけを変える（止めは関係ない。ネット・MCP の許しは、変えない）
   if (decision.action === 'amend') {
     const waiting = new Set(board.filter((s) => s.status === 'waiting').map((s) => s.taskId))
@@ -765,6 +775,13 @@ export interface ExecutePlanOptions {
   reviewByManager?: boolean
   /** 最終報告を書かない（作業が1つだけで、報告が要らない実行。比較検証で使う） */
   noReport?: boolean
+  /**
+   * 0.6.65：人が見ていない実行（決まった時間）。報告の前に、終わっていない作業（失敗で止まったもの）を、もう一度だけやる
+   * （人が止めたもの・予算で止まったものは、やらない）
+   */
+  unattended?: boolean
+  /** 0.6.65：この実行の途中で、人が全体（マネージャー）に伝えたこと。最終報告で、1つずつ、どうしたかを書かせる */
+  interjections?: () => string[]
   /** この実行で、作業ノートをもう書き直した（続きから動かしたとき。書き直さない。ISSUES 229） */
   noteWritten?: boolean
   /**
@@ -802,6 +819,8 @@ export type ExecuteOutcome = RunOutcome | 'needs_decision'
 export interface ExecutePlanResult {
   outcome: ExecuteOutcome
   board: TaskState[]
+  /** 0.6.65：最終報告のときに、終わっていなかった作業（アプリが数えたもの。報告に書かれたかを、呼んだ側で確かめる） */
+  unfinished?: UnfinishedTask[]
   /** 実行のあいだに変わった計画（直す作業を足した、など） */
   plan?: Plan
   finishing?: Finishing
@@ -809,6 +828,30 @@ export interface ExecutePlanResult {
 
 /** 仕上げで、直すために回す回数の上限 */
 export const MAX_FINISH_ROUNDS = 3
+/** 0.6.65：人の話しかけから、1つの実行に足せる作業の数 */
+export const MAX_ADDED_TASKS = 10
+
+/** 0.6.65：人が見ていない実行で、報告の前に、終わっていない作業をやり直す回数 */
+export const UNATTENDED_RETRIES = 1
+
+/** 0.6.65：最終報告のときに、終わっていなかった作業 */
+export interface UnfinishedTask {
+  taskId: string
+  status: TaskStatus
+  reason?: string
+}
+
+/** 終わっていない作業（完了でないもの）。理由は、止まった訳かエラー */
+export function unfinishedTasks(board: TaskState[]): UnfinishedTask[] {
+  return board
+    .filter((s) => s.status !== 'done')
+    .map((s) => ({ taskId: s.taskId, status: s.status, ...(s.abortReason || s.error ? { reason: [s.abortReason, s.error].filter(Boolean).join('：').slice(0, 300) } : {}) }))
+}
+
+/** 報告の文に、終わっていない作業の全部が書かれているか（作業の番号が出ているか）。書かれていないものを返す */
+export function missingFromReport(report: string, unfinished: UnfinishedTask[]): UnfinishedTask[] {
+  return unfinished.filter((u) => !new RegExp(`(^|[^A-Za-z0-9_-])${u.taskId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z0-9_-])`).test(report))
+}
 
 /** 承認された計画を実行する：作業 → マネージャーの確認（不合格なら差し戻し）→ 最終報告。 */
 export async function executePlan(ctx: RunContext, options: ExecutePlanOptions): Promise<ExecutePlanResult> {
@@ -1481,6 +1524,8 @@ ${agentDirectCue(heard, false)}` }
 
 
   let halted: Gate = 'ok'
+  /** 0.6.65：人が見ていない実行で、報告の前にやり直した回数 */
+  let retries = 0
   // 並列なら、互いに依存しないタスクを、同時に進める（上限の数まで。1つ終わるたびに、次に始められるものを探す）。そうでなければ1つずつ
   const limit = config.parallel ? ctx.taskLimit : 1
   const running = new Map<string, Promise<void>>()
@@ -1559,6 +1604,24 @@ ${agentDirectCue(heard, false)}` }
         }
         continue
       }
+      // 0.6.65：人の話しかけから、マネージャーが足した作業。計画の後ろに足して、この実行の中で行う（席は、この計画の作業者だけ）
+      if (decision.action === 'add') {
+        const workers = new Set(plan.tasks.filter((t) => !t.fix).map((t) => t.seatId))
+        let added = false
+        for (const a of decision.tasks) {
+          const instruction = a.instruction.trim().slice(0, 20000)
+          if (!workers.has(a.seatId) || !instruction || plan.tasks.filter((t) => t.added).length >= MAX_ADDED_TASKS) continue
+          let n = plan.tasks.filter((t) => t.added).length + 1
+          while (plan.tasks.some((t) => t.id === `add${n}`)) n++
+          const doneCriteria = criteriaOf(a.doneCriteria).length > 0 ? a.doneCriteria.slice(0, 4000) : SOLO_DONE_CRITERIA
+          const task: PlanTask = { id: `add${n}`, seatId: a.seatId, instruction, doneCriteria, dependsOn: [], added: true }
+          setPlan({ ...plan, tasks: [...plan.tasks, task] })
+          board.set(task.id, { taskId: task.id, status: 'waiting', attempts: 0, rejects: 0 })
+          added = true
+        }
+        if (added) options.onBoard?.(snapshot())
+        continue
+      }
       if (decision.action === 'amend') {
         for (const t of decision.tasks) {
           amendHeld.delete(t.id)
@@ -1634,6 +1697,31 @@ ${agentDirectCue(heard, false)}` }
         takeDecisions()
         if (snapshot().filter((s) => s.checkpoint === 'waiting').length < before) continue
       }
+      // 0.6.65：人が見ていない実行（決まった時間）：報告の前に、失敗で止まった作業を、もう一度だけやる。
+      // それを待っていて止まった作業は、待ちに戻す（もう一度失敗すれば、また止まる）
+      if (halted === 'ok' && ctx.gate() === 'ok' && options.unattended && !solo && !follow && retries < UNATTENDED_RETRIES) {
+        const failed = plan.tasks.filter((t) => !t.fix && board.get(t.id)?.status === 'aborted' && board.get(t.id)?.abortReason === 'error')
+        if (failed.length > 0) {
+          retries++
+          for (const t of failed) {
+            started.delete(t.id)
+            update(t.id, { status: 'rejected', abortReason: undefined, error: undefined, reason: UNATTENDED_RETRY_REASON })
+          }
+          for (const t of plan.tasks) {
+            if (board.get(t.id)?.status === 'aborted' && board.get(t.id)?.abortReason === 'dependency') {
+              started.delete(t.id)
+              update(t.id, { status: 'waiting', abortReason: undefined, error: undefined })
+            }
+          }
+          continue
+        }
+      }
+      // 0.6.65：終わる直前に、人の話しかけから作業が足されていれば、もう一回り（足した作業も、この実行の中で行う）
+      if (halted === 'ok' && options.checkpoints && !follow) {
+        const count = plan.tasks.length
+        takeDecisions()
+        if (plan.tasks.length > count) continue
+      }
       // 書き直しの承認を待っている作業があれば、人の答えを待つ（答えが来たら、もう一回り）
       if (halted === 'ok' && options.checkpoints && amendHeld.size > 0) {
         await Promise.race([options.checkpoints.next(), ctx.stopped()])
@@ -1672,6 +1760,7 @@ ${agentDirectCue(heard, false)}` }
 
   // 8. 最終報告（この実行のことだけ。全体の条件の判定と、画像を添える）
   const states = snapshot()
+  const unfinished = unfinishedTasks(states)
   const reportImages = seenImages(finishing?.images?.length ? finishing.images : states.flatMap((s) => s.images ?? [])).slice(0, MAX_REPORT_IMAGES)
   const visible = reportImages.length > 0 && ctx.canSeeImage(manager, reportImages[0].ref)
   const reportMessages: ChatMessage[] = [
@@ -1711,6 +1800,10 @@ ${agentDirectCue(heard, false)}` }
         finishing?.problem ? `# 仕上げで、できなかったこと\n${finishing.problem}` : '',
         finishing?.test ? `# 合わせた結果のテスト\n${finishing.test.command}：${finishing.test.passed ? '通った' : '通らなかった'}` : '',
         reportImages.length > 0 ? reviewImagesNote(reportImages.map((i) => i.name), visible) : '',
+        // 0.6.65：終わっていない作業は、アプリが数えて渡し、報告で全部を書かせる（呼んだ側で、書かれたかを確かめる）
+        unfinishedReportNote(unfinished.map((u) => ({ id: u.taskId, status: TASK_STATUS_LABEL[u.status] ?? u.status, reason: u.reason }))),
+        // 0.6.65：途中で人が全体に伝えたことを、1つずつ、どうしたかを書かせる（割り込みを、報告で落とさない）
+        interjectionReportNote(options.interjections?.() ?? []),
       ]
         .filter(Boolean)
         .join('\n\n'),
@@ -1730,7 +1823,7 @@ ${agentDirectCue(heard, false)}` }
   )
   if (!report) return { outcome: ctx.haltReason(), board: states, plan, ...(finishing ? { finishing } : {}) }
   const outcome: RunOutcome = report.status === 'done' ? 'completed' : report.status === 'aborted' ? 'stopped' : 'failed'
-  return { outcome, board: states, plan, ...(finishing ? { finishing } : {}) }
+  return { outcome, board: states, plan, ...(finishing ? { finishing } : {}), ...(unfinished.length > 0 ? { unfinished } : {}) }
 
   // ---- 仕上げ ----
 

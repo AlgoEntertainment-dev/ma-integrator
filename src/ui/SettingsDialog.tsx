@@ -5,6 +5,7 @@ import { LANGUAGES, language, setLanguage, t, type Language } from '../i18n'
 import { McpSettings } from './Mcp'
 import { ControlSettings } from './Control'
 import { BrowserSettings } from './Browser'
+import { VaultSettings } from './Vault'
 import { GenSettings, ImageSettings } from './Images'
 import { MemorySettings } from './Memory'
 import { ToolSettings } from './Tools'
@@ -33,6 +34,7 @@ import { AgentSettings, CliSeatSection, useAgentDiscovery } from './Agents'
 import { fmtError } from './format'
 import { UpdateError } from './UpdateBanner'
 import { CopyReportButton, ErrorBoundary } from './ErrorBoundary'
+import { autostartAvailable, getAutostart, setAutostart } from '../platform/autostart'
 
 /** 0.6.47：左の一覧のまとまり（この順に並べる） */
 type NavGroup = 'basic' | 'ai' | 'features' | 'app'
@@ -96,6 +98,11 @@ export function SettingsDialog() {
           <div data-settings-block>
             <ErrorBoundary section="browser">
               <BrowserSettings />
+            </ErrorBoundary>
+          </div>
+          <div data-settings-block>
+            <ErrorBoundary section="browser">
+              <VaultSettings />
             </ErrorBoundary>
           </div>
           <div data-settings-block>
@@ -253,6 +260,11 @@ function GeneralPage() {
       <div data-settings-block>
         <UpdateSection />
       </div>
+      {autostartAvailable() && (
+        <div data-settings-block>
+          <AutostartSection />
+        </div>
+      )}
       <div data-settings-block>
         <h3>{t.settings.catalogTitle}</h3>
         <label className="key-row">
@@ -433,6 +445,48 @@ function UpdateSection() {
         {update.status === 'error' && <UpdateError message={update.message} />}
         {update.status !== 'unconfigured' && <span className="small muted">{t.update.hint}</span>}
       </div>
+    </>
+  )
+}
+
+/**
+ * 0.6.65：PC にサインインしたら、裏で起動する（タスクバーの隅に入る。画面は開かない）。
+ * 決まった時間の実行と、作業を、PC を起動しただけで続けられるようにする。OS への登録は、ここでオンにしたときだけ
+ */
+function AutostartSection() {
+  const [on, setOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    getAutostart()
+      .then((v) => alive && setOn(v))
+      .catch((e: unknown) => alive && setError(fmtError(String(e))))
+    return () => {
+      alive = false
+    }
+  }, [])
+  const change = (next: boolean): void => {
+    setBusy(true)
+    setError('')
+    setAutostart(next)
+      .then(setOn)
+      .catch((e: unknown) => setError(fmtError(String(e))))
+      .finally(() => setBusy(false))
+  }
+  return (
+    <>
+      <h3>{t.settings.autostartTitle}</h3>
+      <label className="check-row">
+        <input type="checkbox" checked={on === true} disabled={on === null || busy} onChange={(e) => change(e.target.checked)} />
+        {t.settings.autostart}
+      </label>
+      <p className="small muted">{t.settings.autostartHint}</p>
+      {error && (
+        <p className="warning small" role="alert">
+          {t.settings.autostartError(error)}
+        </p>
+      )}
     </>
   )
 }

@@ -1850,6 +1850,45 @@ button.link {
   max-height: 160px;
   overflow-y: auto;
 }
+/* 0.6.65：留守のあいだに（自動で動いた回の一覧） */
+.away-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.away-item {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.away-item.needs {
+  border-color: var(--warn-text);
+  background: var(--warn-bg);
+}
+.away-request {
+  overflow-wrap: anywhere;
+}
+.away-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 0.6.65：入力欄の文が、決まった時間の頼みに読めるとき（入力欄の上） */
+.schedule-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+}
 
 /* 0.6.24：GitHub の Issue から（入力欄の上） */
 .issue-pick {

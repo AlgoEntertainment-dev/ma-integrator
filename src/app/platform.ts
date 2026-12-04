@@ -8,6 +8,7 @@ import type { MemoryStore } from './memory'
 import type { ImagePlatform } from './images'
 import type { GenPlatform } from './generators'
 import type { ToolSource } from './tools'
+import type { MailItem } from './watch'
 import type { Conversation, KeyReadiness, Settings } from './types'
 
 // コア（実行）と画面が、動いている環境に頼むことの窓口。
@@ -630,6 +631,8 @@ export interface CorePlatform {
   toolSources?: ToolSource[]
   /** 外のサービスとつなぐ（MCP）。つなぐのは Rust 側。無ければ、使えない */
   mcp?: McpPlatform
+  /** 0.6.65：出来事で動かす。保管した受け箱から、決めた送り主のメールを読む（読むだけ。既読にしない）。デスクトップ版だけ */
+  mail?: { list(mailboxId: string, sender: string, since: number, skip: number[]): Promise<MailItem[]> }
   /** 記憶のメモの置き場所（PC の中）。無ければ、記憶は使えない */
   memory?: MemoryStore
   /** 画像の生成と保存。無ければ、画像は作れない */

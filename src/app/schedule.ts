@@ -165,10 +165,11 @@ const busy = (conv: Conversation): boolean => conv.runs.some((r) => isRunOpen(r.
  * integrate は、マネージャー型で、取り込んでいない前の実行がある（送ると「取り込みますか？」で止まるので、動かさない）。
  * 0.6.42：新しい会話で動かすときは、前の回の会話（prev）がまだ動いている・答えを待っているときに見送る（取り込みは、その会話ごと）
  */
-export function scheduleSkip(conv: Conversation, blocked: boolean, unintegrated: boolean, prev?: Conversation): ScheduleSkip | undefined {
+export function scheduleSkip(conv: Conversation, blocked: boolean, unintegrated: boolean, prev?: Conversation, target: 'here' | 'new' | undefined = conv.schedule?.target): ScheduleSkip | undefined {
   // 0.6.31：Gemini CLI の席（規約違反のおそれ）があるときだけ飛ばす。Antigravity CLI の席は、今の規約で許されている使い方なので、予約でも動かす
   if (conv.seats.some((seat) => { const kind = cliKindOf(seat); return kind !== undefined && isGoogleOptInCliKind(kind) })) return 'google'
-  const toNew = conv.schedule?.target === 'new'
+  // 0.6.65：出来事で動かすときも、同じ決まり（送る先は、その設定から）
+  const toNew = target === 'new'
   if (toNew ? !!prev && busy(prev) : busy(conv)) return 'busy'
   if (!toNew && unintegrated) return 'integrate'
   if (blocked) return 'blocked'

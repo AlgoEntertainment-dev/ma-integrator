@@ -11,6 +11,7 @@ import { fmtNum } from './format'
 import { DesignPick } from './Browser'
 import { IssuePick } from './Issues'
 import { ComposerExtraButtons, ComposerExtraPanel } from './ControlPanel'
+import { ScheduleHint } from './Schedule'
 
 export function Composer({ conv }: { conv: Conversation }) {
   // 書きかけの依頼（会話ごと。「…」のメニューの「効果を測る」からも読む）
@@ -27,8 +28,7 @@ export function Composer({ conv }: { conv: Conversation }) {
   const models = useApp((s) => s.models)
   const busy = isBusy(conv)
   // 0.6.36：作業中（か、マネージャーが判断を待っている）あいだも書ける。「いま伝える」と「終わったら送る」
-  const managerWaiting = conv.entries.some((e) => e.talk && e.seatId !== null && e.status === 'streaming')
-  const way = steerWay(conv, managerWaiting)
+  const way = steerWay(conv)
   const live = busy || way === 'manager'
   const queued = conv.queued ?? []
   // 添付を受け取れない席があるときは、送る前に知らせる（どの席の、どのファイルか）
@@ -110,6 +110,8 @@ export function Composer({ conv }: { conv: Conversation }) {
         </div>
       )}
       {openExtra && <ComposerExtraPanel conv={conv} which={openExtra} />}
+      {/* 0.6.65：「毎朝9時に…」のような文なら、決まった時間にできると知らせる（送るのは、ふだんどおりでもよい） */}
+      {!live && <ScheduleHint conv={conv} text={text} onSaved={() => setText('')} />}
       <AttachmentChips items={attachments} onRemove={remove} />
       {attachments.length > 0 && <div className="small muted">{t.attach.resendNote}</div>}
       {/* 0.6.24：添付・デザインモード・Issue を、1段に並べる（開いたものは、その段の全部の幅を使う） */}

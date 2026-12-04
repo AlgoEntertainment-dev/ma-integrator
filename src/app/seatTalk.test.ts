@@ -376,5 +376,52 @@ describe('全体のタブで、マネージャーと話す（0.6.0・A）', () =
     expect(parseTalk(JSON.stringify({ action: 'plan', tasks: [{ id: 'a', instruction: 'y' }], reply: 'r' }), plan, board)).toEqual({ action: 'reply', reply: 'r' })
     expect(parseTalk('ただの文です', plan, board)).toEqual({ action: 'reply', reply: 'ただの文です' })
     expect(parseTalk(JSON.stringify({ action: 'tell', seat: 'w', text: '急いで', reply: '' }), plan, board)).toMatchObject({ action: 'tell', seatId: 'w', text: '急いで' })
+    // 0.6.65：足す作業は、この計画の作業者の席だけ
+    expect(parseTalk(JSON.stringify({ action: 'add', tasks: [{ id: '', seat: 'nobody', instruction: 'c', doneCriteria: '' }], reply: 'r' }), plan, board)).toEqual({ action: 'reply', reply: 'r' })
+    expect(parseTalk(JSON.stringify({ action: 'add', tasks: [{ id: '', seat: 'w', instruction: 'c を作る', doneCriteria: '' }], reply: 'r' }), plan, board)).toEqual({
+      action: 'add',
+      tasks: [{ seatId: 'w', instruction: 'c を作る', doneCriteria: '' }],
+      reply: 'r',
+    })
+  })
+})
+
+describe('割り込みで止めない・落とさない（0.6.65）', () => {
+  it('新しい頼みごとは、いまの作業を止めずに、作業として足し、この実行の中で行う。報告にも、途中で頼まれたことを渡す', async () => {
+    const r = await rig('codex', ONE, 200)
+    r.talk.answer = () => ({ action: 'add', seat: '', text: '', tasks: [{ id: '', seat: r.workerId, instruction: 'c を作る', doneCriteria: 'c がある' }], decision: '', reply: 'c を足します' })
+    await r.start()
+    r.core.handle({ type: 'manager_message', convId: r.convId, text: 'c も作って' })
+    await until(() => r.run().status === 'completed', () => JSON.stringify(r.run().board))
+    const added = r.run().plan!.tasks.find((t) => t.id === 'add1')
+    expect(added).toMatchObject({ seatId: r.workerId, instruction: 'c を作る', added: true, dependsOn: [] })
+    expect(r.task('add1').status).toBe('done')
+    // a は止めていない（1回で終わった）
+    expect(r.task('a').attempts).toBe(1)
+    expect(r.dev.runner.jobs.some((j) => j.prompt.includes('c を作る'))).toBe(true)
+    const report = r.mock.requests.find((q) => all(q).includes('# 作業の途中で、人が伝えたこと'))
+    expect(report && all(report)).toContain('1. c も作って')
+  })
+
+  it('マネージャーが別の話を考えているあいだに届いた話しかけも、捨てずに、順に渡す', async () => {
+    const r = await rig('codex', ONE, 300)
+    await r.start()
+    r.core.handle({ type: 'manager_message', convId: r.convId, text: '一つ目' })
+    r.core.handle({ type: 'manager_message', convId: r.convId, text: '二つ目' })
+    r.core.handle({ type: 'manager_message', convId: r.convId, text: '三つ目' })
+    await until(() => r.conv().entries.filter((e) => e.talk && e.seatId === r.managerId && e.status === 'done').length === 3, 'three answers')
+    expect(r.conv().entries.filter((e) => e.talk && e.seatId === null).map((e) => e.content)).toEqual(['一つ目', '二つ目', '三つ目'])
+    await until(() => r.run().status === 'completed', 'done')
+  })
+
+  it('話しかけを渡せる実行が、もう終わっていたら、「終わったら送る」に入れて、新しい依頼として送る', async () => {
+    const r = await rig('codex', ONE, 60)
+    await r.start()
+    await until(() => r.run().status === 'completed', 'done')
+    const runs = r.conv().runs.length
+    r.core.handle({ type: 'manager_message', convId: r.convId, text: 'あとで d も' })
+    // 取り込んでいない前の実行があるので、「取り込みますか？」を聞く（依頼は捨てない）
+    await until(() => r.conv().askIntegrate?.text === 'あとで d も' || (r.conv().queued ?? []).some((q) => q.text === 'あとで d も'), 'kept')
+    expect(r.conv().runs.length).toBe(runs)
   })
 })

@@ -13,15 +13,16 @@ export const QUEUE_DELAY_MS = 200
 
 /**
  * 「いま伝える」をしたら、どうなるか。
- * manager＝マネージャーに渡す（マネージャーが、作業者に伝えるか・まだ始まっていない作業を直すか・答えるだけかを決める）／
+ * manager＝マネージャーに渡す（マネージャーが、作業者に伝えるか・新しい作業として足すか・まだ始まっていない作業を直すか・答えるだけかを決める。
+ * 0.6.65：マネージャーが別の話を考えているあいだも渡せる。順に渡す）／
  * restart＝いまの返事を止めて、すぐこの文を送る（会話の続きとして）／
  * none＝いまは伝えられない（「終わったら送る」だけ）
  */
 export type SteerWay = 'manager' | 'restart' | 'none'
 
-export function steerWay(conv: Conversation, managerTalking = false): SteerWay {
-  // マネージャー型：マネージャーに話しかけられる実行（動いている・判断待ち）なら、マネージャーに渡す（いま別の話を考えているあいだは、待つ）
-  if (talkableRun(conv)) return managerTalking ? 'none' : 'manager'
+export function steerWay(conv: Conversation): SteerWay {
+  // マネージャー型：マネージャーに話しかけられる実行（動いている・判断待ち）なら、マネージャーに渡す（0.6.65：別の話を考えているあいだに届いたものは、順に渡す）
+  if (talkableRun(conv)) return 'manager'
   const running = conv.runs.find((r) => isRunActive(r.status))
   // マネージャー型のほかの実行（新しい「並列」など）は、作業者を止めると成果がそこで切れるので、止めない
   if (!running || running.mode === 'manager') return 'none'

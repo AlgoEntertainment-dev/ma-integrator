@@ -27,6 +27,7 @@ import type { Doc } from '../docs/docs'
 import type { ImageQuality, ImageSize } from '../catalog/types'
 import type { GeneratedImage } from './images'
 import type { Schedule } from './schedule'
+import type { Watch } from './watch'
 
 /** エージェントの成果の扱い（マネージャー型で、エージェントが作業した実行にだけ付く） */
 /** 0.6.0（D）：その実行の PR（GitHub の MCP のサーバーで作って、見張る） */
@@ -192,9 +193,20 @@ export interface RunRecord {
   previous?: string[]
   /** 新しい「並列」の実行（人が作業を分けた。マネージャーの確認・レビュー・最終報告をしない） */
   direct?: boolean
-  /** 0.6.64：予約の回で、計画を自動で承認する（予約の「計画を自動で承認する」がオン）。承認したら autoApproved（人の承認の数には入れない） */
+  /**
+   * 0.6.64：予約の回で、計画を自動で承認する（予約の「計画を自動で承認する」がオン）。承認したら autoApproved（人の承認の数には入れない）。
+   * 0.6.65：autoApprove が無くて autoApproved なら、小さな計画の自動の承認（設定）
+   */
   autoApprove?: boolean
   autoApproved?: boolean
+  /** 0.6.65：決まった時間の実行（人が見ていない）。報告の前に、終わっていないものを確かめさせ、失敗で止まった作業をもう一度やる */
+  scheduled?: boolean
+  /** 0.6.65：「いま伝える」で、前の返事を止めて送った回（前の依頼の残りも続けるよう、どの席にも頼む） */
+  steered?: boolean
+  /** 0.6.65：自動で動いた回のきっかけ（無ければ、決まった時間）。event＝出来事で動かす */
+  trigger?: 'event'
+  /** 0.6.65：「留守のあいだに」のまとめで、見たことにした */
+  awaySeen?: boolean
   /** 0.6.0（A）：席のタブから、その席だけに頼んだ小さな実行（席の id。計画の承認は無い。確認は、いつもどおり） */
   seatRun?: string
   /** 0.6.0（A）：全体のタブでの話から、マネージャーが出した、まだ始まっていない作業の書き直し（人の承認待ち） */
@@ -307,6 +319,8 @@ export interface Conversation {
   rewindError?: { reason: string; at: number }
   /** 0.6.24：決まった時間に動かす（会話ごとに1つ） */
   schedule?: Schedule
+  /** 0.6.65：出来事で動かす（決まった送り主のメール・新しい Issue・CI の失敗） */
+  watch?: Watch
   /**
    * 0.6.42：一覧での置き場所。later＝後回し／done＝片づけた（無ければ、ふだんの一覧）。
    * auto は、アプリが片づけた訳（PR がマージされた・閉じられた）。その会話で送ると、ふだんの一覧に戻る
@@ -399,6 +413,8 @@ export interface Settings {
   keepAwake?: boolean
   /** 0.6.13：マネージャー型・並列の実行が、最後まで合格したら、自動で取り込む（書いていなければ、オン。会話ごとにも変えられる） */
   autoIntegrate?: boolean
+  /** 0.6.65：小さな計画（作業 3 個まで・ファイルと文書だけ・予算あり）は、承認を待たずに始める（書いていなければ、オフ） */
+  autoApproveSmall?: boolean
   /** チームで動かすエンジン：消した会話のぶんの、今月の利用額（エンジンが控える。設定の変更では、変えられない） */
   teamCarry?: TeamCarry
 }
@@ -508,6 +524,7 @@ export function normalizeSettings(raw: unknown): Settings {
     ...(r.playOpen === 'browser' ? { playOpen: 'browser' as const } : {}),
     ...(r.keepAwake === false ? { keepAwake: false } : {}),
     ...(r.autoIntegrate === false ? { autoIntegrate: false } : {}),
+    ...(r.autoApproveSmall === true ? { autoApproveSmall: true } : {}),
     ...(carry ? { teamCarry: carry } : {}),
   }
 }

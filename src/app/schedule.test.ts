@@ -265,6 +265,65 @@ describe('0.6.24：決まった時間（エンジン）', () => {
     expect(last()?.autoApproved).toBeUndefined()
   })
 
+  it('0.6.65：予約の回は、どの席にも「報告の前に残りを確かめる」を頼み、報告から抜けた終わっていない作業を、アプリが報告に足す', async () => {
+    const plan = JSON.stringify({
+      tasks: [
+        { id: 't1', seat: 'AI 2', instruction: '見る', doneCriteria: ['ある', '短い', '日本語'], dependsOn: [] },
+        { id: 't2', seat: 'AI 2', instruction: '壊れる', doneCriteria: ['ある', '短い', '日本語'], dependsOn: [] },
+      ],
+      overallCriteria: ['ある', '短い', '日本語'],
+    })
+    const systems: string[] = []
+    let broken = 0
+    const mock = createMockProvider({
+      delayMs: 1,
+      respond: (req) => {
+        const system = String(req.messages[0].content)
+        systems.push(system)
+        if (system.includes('{"tasks":[')) return plan
+        if (system.includes('作業ノート')) return '{"decisions":"","progress":"- 見た","artifacts":""}'
+        if (system.includes('"criteria"')) return '{"criteria":[{"index":1,"met":true,"evidence":"ok"},{"index":2,"met":true,"evidence":"ok"},{"index":3,"met":true,"evidence":"ok"}],"issues":[],"summary":"ok"}'
+        if (system.includes('最終報告')) return '最終報告です'
+        if (String(req.messages[1]?.content).includes('壊れる')) return (broken++, { text: '', error: 'boom' })
+        return '見ました'
+      },
+    })
+    const core = createCore(
+      { provider: (id) => (id === 'mock' ? mock : undefined), storage: memoryStorage(), keyReadiness: async () => ({ locked: false, ready: {} }), onKeysChanged: () => undefined, catalog: bundledOnlyCatalog() },
+      () => undefined,
+    )
+    await core.init()
+    const conv = (): Conversation => core.getState().conversations[0]
+    const convId = conv().id
+    core.handle({ type: 'seat_update', convId, seatId: conv().seats[0].id, patch: { providerId: 'mock', modelId: 'mock/model' } })
+    core.handle({ type: 'seat_add', convId })
+    core.handle({ type: 'seat_update', convId, seatId: conv().seats[1].id, patch: { providerId: 'mock', modelId: 'mock/model' } })
+    core.handle({ type: 'mode_set', convId, change: { roles: 'manager' } })
+    const until = async (check: () => boolean): Promise<void> => {
+      for (let i = 0; i < 2000 && !check(); i++) await new Promise((res) => setTimeout(res, 5))
+      expect(check()).toBe(true)
+    }
+    const last = () => conv().runs.at(-1)
+    core.handle({ type: 'schedule_set', convId, schedule: { enabled: true, text: 'CI を見て', times: ['03:00'], days: [1], autoApprove: true } })
+    core.handle({ type: 'schedule_run', convId })
+    await until(() => last()?.status === 'completed')
+    expect(last()?.scheduled).toBe(true)
+    // 失敗した作業は、報告の前に、もう一度だけやった
+    expect(broken).toBe(2)
+    expect(systems.every((x) => x.includes('出来事をきっかけに、自動で動いている実行'))).toBe(true)
+    const report = conv().entries.filter((e) => e.kind === 'report').at(-1)!
+    expect(report.content).toContain('最終報告です')
+    expect(report.content).toContain('## 残り（報告に書かれていなかったので、アプリが足しました）')
+    expect(report.content).toContain('- t2（中止')
+    expect(report.content).not.toContain('- t1（')
+    // ふつうに送った回には、頼まない
+    systems.length = 0
+    core.handle({ type: 'send', convId, text: '手で頼む' })
+    await until(() => last()?.status === 'awaiting_approval')
+    expect(last()?.scheduled).toBeUndefined()
+    expect(systems.some((x) => x.includes('出来事をきっかけに、自動で動いている実行'))).toBe(false)
+  })
+
   it('形の違う予定は受け付けない', async () => {
     const r = await rig()
     r.core.handle({ type: 'schedule_set', convId: r.convId, schedule: { enabled: true, text: 'x', time: '25:00', days: [1] } })

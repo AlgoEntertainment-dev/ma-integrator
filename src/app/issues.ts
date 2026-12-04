@@ -115,7 +115,7 @@ const HEAD = (n: number, title: string): string => `GitHub の Issue #${n}「${t
 const HEAD_RE = /^GitHub の Issue #(\d+)「/m
 
 /** 中の文字に、どれだけ続けて ` があっても閉じない、囲み */
-function fence(body: string): string {
+export function fence(body: string): string {
   const longest = (body.match(/`+/g) ?? []).reduce((n, r) => Math.max(n, r.length), 0)
   return '`'.repeat(Math.max(3, longest + 1))
 }

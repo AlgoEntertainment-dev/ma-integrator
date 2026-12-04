@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMockProvider, type MockProvider } from '../engine'
+import { createMockProvider, prompts, type MockProvider } from '../engine'
 import { bundledOnlyCatalog, memoryStorage } from '../platform/memory'
 import { createCore, type Core } from './core'
 import { queueReady, steerWay } from './queue'
@@ -86,6 +86,10 @@ describe('作業中の入力欄（0.6.36）', () => {
     expect(userTexts(r.conv()).slice(0, 2)).toEqual(['長い話をして', '短くして'])
     await until(() => r.conv().runs.length === 3 && r.conv().runs[2].status === 'completed', 'third run')
     expect(userTexts(r.conv())).toEqual(['長い話をして', '短くして', 'あとで'])
+    // 0.6.65：止めて送った回だけ、前の依頼の残りも続けるよう頼む（「終わったら送る」の回には付けない）
+    expect(r.conv().runs.map((x) => x.steered === true)).toEqual([false, true, false])
+    const systems = r.mock.requests.map((q) => q.messages.filter((m) => m.role === 'system').map((m) => m.content).join(' '))
+    expect(systems.filter((s) => s.includes(prompts.STEER_NOTE))).toHaveLength(1)
   })
 
   it('動いていなければ、すぐ送る', async () => {

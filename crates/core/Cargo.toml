@@ -33,6 +33,9 @@ jpeg-decoder = { version = "0.3", default-features = false }
 png = "0.18"
 # 0.6.18：ターミナルを本物の疑似端末にする（Windows は ConPTY、Mac・Linux は疑似端末。wezterm の部品）
 portable-pty = "0.9"
+# 0.6.65：ワンタイムのコードのメールを読む（IMAP の TLS）。reqwest がもう使っている版。aws-lc は使わない（ring だけ）
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
 
 [dev-dependencies]
 # テストで、手元に立てた小さなサーバーに中継を当てる

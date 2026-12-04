@@ -14,6 +14,7 @@ import type { McpAdminApi, McpServerView, NewMcpServer } from './mcp'
 import type { ModeChoice, SeatPart } from './modeChoice'
 import type { LimitKey } from './limits'
 import type { ScheduleInput } from './schedule'
+import type { WatchInput } from './watch'
 import { DEFAULT_SETTINGS, NO_KEYS, NO_NEWS, type Settings } from './types'
 import { createUpdateWatcher, type UpdateState, type UpdateWatcher, type UpdaterApi } from './updater'
 import { CLI_PROVIDER_ID, CLI_SEAT_KINDS } from '../engine/cliSeat'
@@ -616,6 +617,9 @@ export const discardRun = (convId: string, runId: string): void => dispatch({ ty
 /** 0.6.24：決まった時間に動かす（null は、やめる） */
 export const setSchedule = (convId: string, schedule: ScheduleInput | null): void => dispatch({ type: 'schedule_set', convId, schedule })
 export const runScheduleNow = (convId: string): void => dispatch({ type: 'schedule_run', convId })
+export const setWatch = (convId: string, watch: WatchInput | null): void => dispatch({ type: 'watch_set', convId, watch })
+export const checkWatchNow = (convId: string): void => dispatch({ type: 'watch_check', convId })
+export const markAwaySeen = (runs: { convId: string; runId: string }[]): void => dispatch({ type: 'away_seen', runs })
 export const setPrAutoFix = (convId: string, runId: string, seatId: string | null, max?: number): void => dispatch({ type: 'pr_autofix', convId, runId, seatId, ...(max ? { max } : {}) })
 /** 0.6.24：Issue の一覧を頼む（届いたら issueView に入る）・1つを選ぶ（届いたら入力欄に入る）・閉じる */
 export function requestIssues(convId: string): void {

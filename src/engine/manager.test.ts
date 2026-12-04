@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { buildMessages } from './history'
 import {
   canTransitionTask,
+  unfinishedTasks,
+  missingFromReport,
   countManagerCalls,
   decideUnverified,
   executePlan,
@@ -492,6 +494,68 @@ describe('3〜5. 作業・確認・最終報告', () => {
     ])
     expect(outcome).toBe('completed')
     expect(p.requests[p.requests.length - 1].messages[1].content).toContain('状態：中止')
+  })
+
+  it('0.6.65：人が見ていない実行は、報告の前に、失敗で止まった作業をもう一度だけやる。終わっていない作業は、報告に数えて渡す', async () => {
+    let tries = 0
+    const p = createMockProvider({
+      respond: (req) => {
+        if (isReview(req)) return PASS
+        if (isReport(req)) return '報告'
+        if (instructionOf(req).includes('製品の特徴を3つ')) return ++tries === 1 ? { text: '', error: 'boom' } : '特徴'
+        return '成果物'
+      },
+    })
+    const ctx = ctxOf(p)
+    const r = await executePlan(ctx, { plan, config: cfg(), request: '依頼', unattended: true })
+    expect(tries).toBe(2)
+    expect(r.board.map((s) => s.status)).toEqual(['done', 'done', 'done'])
+    expect(r.outcome).toBe('completed')
+    expect(r.unfinished).toBeUndefined()
+    // 2度目も失敗すれば、もうやらない。終わっていない作業を、報告に数えて渡す
+    const q = createMockProvider({
+      respond: (req) => {
+        if (isReview(req)) return PASS
+        if (isReport(req)) return '報告'
+        return instructionOf(req).includes('製品の特徴を3つ') ? { text: '', error: 'boom' } : '成果物'
+      },
+    })
+    const r2 = await executePlan(ctxOf(q), { plan, config: cfg(), request: '依頼', unattended: true })
+    expect(q.requests.filter((x) => isWork(x) && instructionOf(x).includes('製品の特徴を3つ')).length).toBe(2)
+    expect(r2.unfinished?.map((u) => [u.taskId, u.status])).toEqual([
+      ['t1', 'aborted'],
+      ['t3', 'aborted'],
+    ])
+    const report = q.requests.find(isReport)!.messages[1].content
+    expect(report).toContain('# 終わっていない作業（アプリが数えたもの。全部で 2 件）')
+    expect(report).toContain('## 残り')
+    // 人が見ている実行は、やり直さない
+    let once = 0
+    const s = createMockProvider({
+      respond: (req) => {
+        if (isReview(req)) return PASS
+        if (isReport(req)) return '報告'
+        return instructionOf(req).includes('製品の特徴を3つ') ? (once++, { text: '', error: 'boom' }) : '成果物'
+      },
+    })
+    await executePlan(ctxOf(s), { plan, config: cfg(), request: '依頼' })
+    expect(once).toBe(1)
+  })
+
+  it('0.6.65：報告に書かれていない、終わっていない作業を見つける', () => {
+    const left = unfinishedTasks([
+      { taskId: 't1', status: 'done' },
+      { taskId: 't2', status: 'aborted', abortReason: 'error', error: 'boom' },
+      { taskId: 't10', status: 'aborted', abortReason: 'dependency' },
+    ] as TaskState[])
+    expect(left).toEqual([
+      { taskId: 't2', status: 'aborted', reason: 'error：boom' },
+      { taskId: 't10', status: 'aborted', reason: 'dependency' },
+    ])
+    expect(missingFromReport('## 残り\n- t2：失敗', left).map((u) => u.taskId)).toEqual(['t10'])
+    // t1 は t10 の一部としては数えない
+    expect(missingFromReport('t1 と t2 と t10', left)).toEqual([])
+    expect(missingFromReport('t100 だけ', left).map((u) => u.taskId)).toEqual(['t2', 't10'])
   })
 
   it('全タスクが中止なら、最終報告を書かずに失敗とする', async () => {

@@ -25,6 +25,9 @@ tauri-plugin-updater = "2"
 tauri-plugin-notification = "2"
 # ファイルとフォルダを選ぶダイアログ（Rust 側からだけ使う。画面側には、ダイアログの機能を許可していない）
 tauri-plugin-dialog = "2"
+# 0.6.65：PC にサインインしたら、裏で起動する（設定でオンにしたときだけ）。Tauri のプラグインは、管理者で動くと PC の全員向けに登録し、
+# 場所を引用符で囲まないので使わず、下の部品を直接使う（Windows は、使っている人だけ・引用符つきで登録する）
+auto-launch = "0.6"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 通信は rustls で行う（OS の OpenSSL に依存しない）。リダイレクトは追わない設定で使う

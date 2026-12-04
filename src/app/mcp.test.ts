@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import mcpPages from '../../providers/mcp-pages.json'
 import { createMockProvider, TOOL_NAME, type MockReply, type Seat } from '../engine'
 import { bundledOnlyCatalog, memoryStorage } from '../platform/memory'
 import { parseEnv, presetDraft, presetEnvReady, splitArgs, toServer } from '../ui/Mcp'
@@ -84,21 +85,55 @@ describe('MCP の道具を、AI に見せる形にする', () => {
   })
 
   it('見本のサーバーは、手元で動かすものと、ネットの向こうのものがある。鍵は、入っていない', () => {
-    expect(MCP_PRESETS.map((p) => p.id)).toEqual(['filesystem', 'github', 'playwright', 'chromeDevtools', 'context7', 'dbhub', 'dbhubDemo', 'brave', 'firecrawl', 'everything', 'blender', 'godot'])
+    expect(MCP_PRESETS.map((p) => p.id)).toEqual([
+      ...['gmail', 'googleCalendar', 'zoho', 'notion', 'linear', 'atlassian', 'sentry'],
+      ...['filesystem', 'github', 'playwright', 'chromeDevtools', 'context7', 'dbhub', 'dbhubDemo', 'brave', 'firecrawl', 'everything', 'blender', 'godot'],
+    ])
     expect(MCP_PRESETS.find((p) => p.id === 'filesystem')).toMatchObject({ needsFolder: true })
     // 鍵の「名前」（needsEnv）だけ。値は、入っていない
     const values = MCP_PRESETS.map(({ needsEnv: _names, optionalToken: _optional, ...rest }) => rest)
     // 0.6.25：GitHub は「トークンを入れる」形（auth: 'token'）。認証の種類の名前だけで、値は入っていない
     expect(MCP_PRESETS.find((p) => p.id === 'github')?.server.transport).toMatchObject({ kind: 'http', auth: 'token' })
-    expect(JSON.stringify(values).replaceAll('"auth":"token"', '')).not.toMatch(/token|secret|key|password|dsn/i)
+    // 0.6.65：「URL が鍵」の印（secretUrl）は、印だけで、値は入っていない
+    expect(JSON.stringify(values).replaceAll('"auth":"token"', '').replaceAll('"secretUrl":true', '').replaceAll('"connector":"secretUrl"', '')).not.toMatch(/token|secret|key|password|dsn/i)
     for (const preset of MCP_PRESETS) expect(Object.values(preset.server.env ?? {}).every((v) => v === '1'), preset.id).toBe(true)
+  })
+
+  it('0.6.65：サービスにつなぐボタン。Google は読むだけの範囲・自分のクライアント、Zoho は URL が鍵、ほかは押すだけでログイン', () => {
+    const connectors = MCP_PRESETS.filter((p) => p.connector)
+    for (const preset of connectors) {
+      const transport = preset.server.transport
+      expect(transport.kind, preset.id).toBe('http')
+      for (const dict of [ja, en]) {
+        expect(dict.mcp.presets[preset.label], preset.id).toBeTruthy()
+        expect(dict.mcp.presetDetails[preset.label]?.can, preset.id).toBeTruthy()
+        for (const guide of preset.guides ?? []) expect(dict.mcp.guides[guide.label], guide.label).toBeTruthy()
+      }
+      // 手引きのページは、開いてよいページの一覧（Rust も同じファイルを読む）にあるものだけ
+      for (const guide of preset.guides ?? []) expect(mcpPages, guide.url).toContain(guide.url)
+    }
+    const google = connectors.filter((p) => p.id === 'gmail' || p.id === 'googleCalendar')
+    for (const preset of google) {
+      expect(preset.connector).toBe('client')
+      const transport = preset.server.transport as { url: string; auth: string; scope?: string }
+      expect(transport.auth).toBe('oauth')
+      expect(transport.url).toMatch(/^https:\/\/(gmail|calendar)mcp\.googleapis\.com\/mcp\/v1self$/)
+      // 読むだけの範囲だけ（送る・消す・予定を作るの範囲は、頼まない）
+      for (const scope of transport.scope!.split(' ')) expect(scope, preset.id).toMatch(/\.readonly$|\.freebusy$/)
+    }
+    expect(MCP_PRESETS.find((p) => p.id === 'zoho')).toMatchObject({ connector: 'secretUrl', server: { transport: { kind: 'http', auth: 'none', secretUrl: true, url: '' } } })
+    for (const id of ['notion', 'linear', 'atlassian', 'sentry']) {
+      expect(MCP_PRESETS.find((p) => p.id === id)).toMatchObject({ connector: 'login', server: { transport: { kind: 'http', auth: 'oauth' } } })
+    }
   })
 
   it('0.5.1：見本の版は、いつも決めておく（@latest は使わない）。説明は、日本語と英語の両方にある', () => {
     for (const preset of MCP_PRESETS) {
       const transport = preset.server.transport
       if (transport.kind === 'http') {
-        expect(transport.url.startsWith('https://'), preset.id).toBe(true)
+        // 0.6.65：URL が鍵のもの（Zoho）は、人が入れる（見本には、入っていない）
+        if (transport.secretUrl) expect(transport.url, preset.id).toBe('')
+        else expect(transport.url.startsWith('https://'), preset.id).toBe(true)
         continue
       }
       const pkg = transport.args.find((a) => !a.startsWith('-'))!

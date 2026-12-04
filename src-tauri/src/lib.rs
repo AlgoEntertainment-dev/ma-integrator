@@ -43,6 +43,8 @@ use secret::Secret;
 use storage::{AppConfig, Loaded, Storage};
 
 const HOST: &str = "host";
+/// 0.6.65：サインインで起動したときの引数。画面の窓は開かず、トレイに入って動く（予約・作業は、エンジンの窓で続く）
+const AUTOSTART_ARG: &str = "--autostart";
 pub(crate) const MAIN: &str = "main";
 const EVENT_CORE_COMMAND: &str = "core:command";
 const EVENT_CORE_EVENT: &str = "core:event";
@@ -1606,6 +1608,43 @@ async fn storage_save_blob(window: WebviewWindow, state: State<'_, AppState>, na
     state.host.storage.save_blob(&name, &value)
 }
 
+// ---- PC にサインインしたら、裏で起動する（0.6.65） ----
+
+/// OS への登録の窓口。名前はアプリの名前（インストールした版と同じ登録を指す）。起動のときに --autostart を付ける。
+/// Windows は、使っている人だけ（HKCU の Run）に、場所を引用符で囲んで登録する（空白を含む場所でも、正しく起動する）
+fn autolaunch(app: &AppHandle) -> Result<auto_launch::AutoLaunch, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    let path = format!("\"{}\"", exe.display());
+    #[cfg(not(windows))]
+    let path = exe.display().to_string();
+    #[cfg(target_os = "linux")]
+    let path = app.env().appimage.and_then(|p| p.to_str().map(str::to_string)).unwrap_or(path);
+    let mut builder = auto_launch::AutoLaunchBuilder::new();
+    builder.set_app_name(&app.package_info().name).set_app_path(&path).set_args(&[AUTOSTART_ARG]);
+    #[cfg(windows)]
+    builder.set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser);
+    #[cfg(target_os = "macos")]
+    builder.set_macos_launch_mode(auto_launch::MacOSLaunchMode::LaunchAgent);
+    builder.build().map_err(|e| e.to_string())
+}
+
+/// 0.6.65：PC にサインインしたら、裏で起動するか（OS に登録してあるか）。画面の窓からだけ受け付ける。
+#[tauri::command]
+fn autostart_get(window: WebviewWindow, app: AppHandle) -> Result<bool, String> {
+    require_main(&window)?;
+    autolaunch(&app)?.is_enabled().map_err(|e| e.to_string())
+}
+
+/// 0.6.65：サインインで起動する・しないを、OS に登録する・外す。登録したあとの状態を返す
+#[tauri::command]
+fn autostart_set(window: WebviewWindow, app: AppHandle, on: bool) -> Result<bool, String> {
+    require_main(&window)?;
+    let auto = autolaunch(&app)?;
+    if on { auto.enable() } else { auto.disable() }.map_err(|e| e.to_string())?;
+    auto.is_enabled().map_err(|e| e.to_string())
+}
+
 // ---- アプリ本体の更新 ----
 
 /// 更新の配布元が設定されているか（仮の値のままなら false。画面は、確認しにいかない）。
@@ -1951,6 +1990,8 @@ pub fn run() {
             // 設定の builtin_browser は、前の版の設定を読めるように残す（読まない）
             let browser_hub = maic_core::browser::BrowserHub::new(Some(app.path().app_data_dir()?));
             browser_hub.set_enabled(true);
+            // 0.6.65：保管したログイン（パスワードは OS の安全な保存場所。設定のファイルには、サイトと名前だけ）
+            browser_hub.set_vault(maic_core::vault::Vault::new(Some(app.path().app_data_dir()?), Arc::new(maic_core::keys::OsStore::default())));
             if cfg!(windows) {
                 let profile = app.path().app_data_dir()?.join("browser-profile");
                 browser_hub.set_driver(Arc::new(browser::TauriBrowser::new(app.handle(), profile, &browser_hub)));
@@ -2025,7 +2066,9 @@ pub fn run() {
             let has_tray = build_tray(app.handle()).is_ok();
             app.state::<AppState>().has_tray.store(has_tray, Ordering::SeqCst);
             // 0.6.20：窓（エンジン・画面）は、引き継ぎと準備が終わってから作る
-            for config in app.config().app.windows.iter().filter(|w| !w.create) {
+            // 0.6.65：サインインで起動したときは、画面の窓を作らない（トレイから開く）。トレイが出せないときは、戻る手段が無いので作る
+            let hidden = has_tray && std::env::args().any(|a| a == AUTOSTART_ARG);
+            for config in app.config().app.windows.iter().filter(|w| !w.create && !(hidden && w.label == MAIN)) {
                 let builder = WebviewWindowBuilder::from_config(app.handle(), config)?;
                 // 0.6.22：画面の窓は、画面に収める（エンジンの窓は見えないので、そのまま）
                 let builder = if config.label == MAIN { fit_on_screen(builder) } else { builder };
@@ -2083,6 +2126,13 @@ pub fn run() {
             browser::browser_forget,
             browser::browser_send,
             browser::browser_send_background,
+            browser::vault_get,
+            browser::vault_add_login,
+            browser::vault_remove_login,
+            browser::vault_add_mailbox,
+            browser::vault_remove_mailbox,
+            browser::vault_test_mailbox,
+            browser::vault_watch_mail,
             relay_fetch,
             relay_cancel,
             gen_run,
@@ -2218,6 +2268,8 @@ pub fn run() {
             control_reset_token,
             update_configured,
             update_check,
+            autostart_get,
+            autostart_set,
             update_install,
             remote::remote_profiles,
             remote::remote_pair,

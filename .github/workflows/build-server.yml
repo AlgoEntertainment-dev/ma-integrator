@@ -1,0 +1,76 @@
+# 公開のリポジトリ（AlgoEntertainment-dev/ma-integrator）で、サーバー版（画面なしで動くエンジン）の Linux 用の実行ファイルを作る。
+# 自分のサーバー（VPS・自宅の Linux・Raspberry Pi など）で動かして、PC のアプリやスマホからつなぐためのもの。
+#
+# - 非公開のリポジトリでは動かさない（下の if）。非公開のほうは server.yml（タグで、配布元と Docker にも置く）
+# - 秘密情報は、使わない。AWS にも Docker の置き場所にも、置かない
+# - 作ったものは、この実行の置き場所（Artifacts）に置く。Releases には、持ち主の作業で、Windows のインストーラーと一緒に載せる
+#   （名前は multiaichat-server-linux-<x86_64|arm64>.tar.gz。2026-12-04 から）
+# - API キーは、実行ファイルに入らない（動かすときに、環境変数か、秘密情報のファイルで渡す）
+name: build-server
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: サーバー版を作る（Linux ${{ matrix.arch }}）
+    if: github.repository == 'AlgoEntertainment-dev/ma-integrator'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> src-tauri/target"
+          key: server-${{ matrix.arch }}
+      - run: npm ci
+      # エンジン（TypeScript）を1つのファイルにまとめる。実行ファイルの中に、埋め込まれる
+      - run: npm run build:engine
+      # 共通の部品・つなぎ方・サーバー版のテスト（デスクトップ版は、ここでは作らない）
+      - run: cargo test -p maic-core -p maic-link -p maic-server
+      - run: cargo build --release -p maic-server
+      - name: 配るファイルを、まとめる
+        run: |
+          name="$(node -p "require('./app.config.json').serverName")"
+          dir="${name}-linux-${{ matrix.arch }}"
+          mkdir -p "out/${dir}"
+          cp src-tauri/target/release/maic-server "out/${dir}/${name}"
+          cp crates/server/server.example.toml THIRD-PARTY-LICENSES.md THIRD-PARTY-NOTICES.txt "out/${dir}/"
+          "out/${dir}/${name}" version
+          tar -C out -czf "out/${dir}.tar.gz" "${dir}"
+          (cd out && sha256sum "${dir}.tar.gz" | tee "${dir}.tar.gz.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            out/*.tar.gz
+            out/*.tar.gz.sha256

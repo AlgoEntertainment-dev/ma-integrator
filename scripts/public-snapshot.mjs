@@ -25,7 +25,7 @@ export const EXCLUDE = [
   '.github/dependabot.yml',
 ]
 
-export const KEEP_WORKFLOWS = ['build-windows.yml', 'ci.yml', 'tests.yml']
+export const KEEP_WORKFLOWS = ['build-windows.yml', 'build-server.yml', 'ci.yml', 'tests.yml']
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 

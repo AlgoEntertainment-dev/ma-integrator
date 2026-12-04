@@ -267,12 +267,15 @@ pub fn command_role(kind: &str) -> Option<Role> {
         | "queue_add" | "queue_remove" | "steer"
         // 自動の取り込みの結果の知らせを閉じる（0.6.13）
         | "auto_notice_close"
+        // 0.6.65：「留守のあいだに」のまとめを、見たことにする（知らせを閉じるのと同じ重さ）
+        | "away_seen"
         // その会話だけの、時間と道具の回数の上限（無制限も）・止めずに知らせたことを閉じる（0.6.14）
         | "limits_set" | "watch_close"
         // 0.6.24：GitHub の Issue を読んで、頼んだ画面の入力欄に入れる（外のサービスを呼ぶので、送れる人だけ）
         | "issue_list" | "issue_read"
         // 0.6.42：予定を今すぐ1回動かす（決めてある依頼を送るだけ。送るのと同じ重さ）
-        | "schedule_run" => Role::Runner,
+        // 0.6.65：出来事を、いま確かめる（決めてあるものを確かめて、あれば送るだけ）
+        | "schedule_run" | "watch_check" => Role::Runner,
         // 成果を、ブランチに取り込む・捨てる。共有している会話を消す
         // この作業場所の秘密を、書き換わった台本に渡してよいと決める（0.5.4）も、取り込みと同じ重さ
         // 「前の実行を取り込みますか？」の答え（0.6.0）も、取り込むことがあるので、同じ重さ
@@ -332,6 +335,7 @@ pub fn audited_command(kind: &str) -> bool {
             | "limits_set"
             | "schedule_set"
             | "schedule_run"
+            | "watch_check"
             | "pr_autofix"
             | "settings_update"
     )
@@ -514,8 +518,11 @@ mod tests {
             // 0.6.17：巻き戻し（会話・作業ごと）は、PC の画面からだけ（スマホ・サーバーの人からは送れない）
             // 0.6.35：作業者の会話を、PC のターミナルで引き継ぐ・AI に戻す・開き直すも、PC の画面からだけ
             // 0.6.40：control_tool は、ほかの AI から操作する MCP（この PC の中だけ）の呼び出しを、Rust からコアへ渡すだけ。外からは送れない
-            let internal =
-                matches!(kind, "team_sync" | "open_tool" | "control_tool" | "rewind" | "rewind_undo" | "task_rewind" | "task_rewind_undo" | "seat_handover" | "seat_handback" | "seat_handover_reopen");
+            // 0.6.65：出来事で動かす（watch_set）は、PC の画面からだけ（この PC の受け箱のメールを、会話に流すため。ほかの人からは決められない）
+            let internal = matches!(
+                kind,
+                "team_sync" | "open_tool" | "control_tool" | "rewind" | "rewind_undo" | "task_rewind" | "task_rewind_undo" | "seat_handover" | "seat_handback" | "seat_handover_reopen" | "watch_set"
+            );
             assert_eq!(command_role(kind).is_none(), internal, "{kind}");
         }
         assert!(seen > 30);

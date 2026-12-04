@@ -75,6 +75,8 @@ pub struct CompatProvider {
 
 const COMPAT_JSON: &str = include_str!("../../../providers/openai-compatible.json");
 const PAGES_JSON: &str = include_str!("../../../providers/pages.json");
+/// 0.6.65：外のサービス（MCP）をつなぐときの、手引きと管理画面のページ（Google の設定の手引き・Zoho MCP の地域ごとの管理画面）
+const MCP_PAGES_JSON: &str = include_str!("../../../providers/mcp-pages.json");
 /// 0.6.45：自分で足すときに選べる、よく使われる「OpenAI 互換」のサービス（名前・URL・キーの管理のページ）
 const PRESETS_JSON: &str = include_str!("../../../providers/presets.json");
 
@@ -169,11 +171,13 @@ fn embedded() -> &'static Embedded {
         let (compat, compat_pages) = parse_compat(COMPAT_JSON);
         let builtin: HashMap<String, PagesDef> = serde_json::from_str(PAGES_JSON).unwrap_or_default();
         let preset_pages: Vec<String> = presets().into_iter().flat_map(|p| [p.keys, p.doc]).flatten().collect();
+        let mcp_pages: Vec<String> = serde_json::from_str(MCP_PAGES_JSON).unwrap_or_default();
         let mut pages: Vec<String> = builtin
             .values()
             .chain(compat_pages.iter())
             .flat_map(PagesDef::all)
             .chain(preset_pages.iter())
+            .chain(mcp_pages.iter())
             // 開くのは https のページだけ
             .filter(|url| Url::parse(url).is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some()))
             .cloned()
@@ -196,6 +200,19 @@ pub fn allowed_pages() -> &'static [String] {
 
 pub fn is_allowed_page(url: &str) -> bool {
     allowed_pages().iter().any(|page| page == url)
+}
+
+#[cfg(test)]
+mod mcp_pages_tests {
+    #[test]
+    fn the_mcp_guide_pages_can_be_opened() {
+        let pages: Vec<String> = serde_json::from_str(super::MCP_PAGES_JSON).unwrap();
+        assert!(pages.len() >= 3);
+        for page in &pages {
+            assert!(super::is_allowed_page(page), "{page}");
+        }
+        assert!(!super::is_allowed_page("https://mcp.zoho.com/evil"));
+    }
 }
 
 /// 返事の中のリンクや、検索の出典として、既定のブラウザで開いてよい宛先か。

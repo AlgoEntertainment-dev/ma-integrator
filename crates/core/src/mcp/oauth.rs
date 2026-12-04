@@ -156,7 +156,19 @@ pub async fn discover(client: &reqwest::Client, endpoint: &reqwest::Url, challen
             break;
         }
     }
-    let resource_meta = resource_meta.ok_or(ERR_DISCOVERY)?;
+    let Some(resource_meta) = resource_meta else {
+        // 0.6.65：保護されたリソースの説明が無いサーバー（2025-03-26 版の形。Atlassian など）は、宛先の場所（オリジン）を、認可サーバーとして探す
+        let origin = endpoint.origin().ascii_serialization();
+        let origin_url = super::http::check_url(&origin).map_err(|_| ERR_DISCOVERY.to_string())?;
+        let mut plain = endpoint.clone();
+        plain.set_fragment(None);
+        for url in auth_metadata_urls(&origin_url) {
+            if let Some(meta) = get_json(client, &url).await {
+                return Ok((read_auth_server(&meta, &origin)?, plain.to_string(), scope));
+            }
+        }
+        return Err(ERR_DISCOVERY.into());
+    };
     let issuer = resource_meta.get("authorization_servers").and_then(Value::as_array).and_then(|list| list.first()).and_then(Value::as_str).ok_or(ERR_DISCOVERY)?.to_string();
     let issuer_url = super::http::check_url(&issuer).map_err(|_| ERR_DISCOVERY.to_string())?;
     // トークンを使う相手：説明に書いてある名前が、宛先と同じ場所（オリジン）を指していれば、それ。そうでなければ、宛先そのもの
@@ -197,7 +209,7 @@ pub fn challenge_of(verifier: &str) -> String {
 }
 
 /// ブラウザで開く、認可の要求の URL
-pub fn authorize_url(server: &AuthServer, client_id: &str, redirect_uri: &str, challenge: &str, state: &str, scope: Option<&str>, resource: &str) -> Result<String, String> {
+pub fn authorize_url(server: &AuthServer, client_id: &str, redirect_uri: &str, challenge: &str, state: &str, scope: Option<&str>, resource: &str, extra: &[(&str, &str)]) -> Result<String, String> {
     let mut params = vec![
         ("response_type", "code"),
         ("client_id", client_id),
@@ -210,6 +222,7 @@ pub fn authorize_url(server: &AuthServer, client_id: &str, redirect_uri: &str, c
     if let Some(scope) = scope.filter(|s| !s.trim().is_empty()) {
         params.push(("scope", scope));
     }
+    params.extend_from_slice(extra);
     reqwest::Url::parse_with_params(&server.authorization_endpoint, &params).map(|u| u.to_string()).map_err(|_| ERR_DISCOVERY.to_string())
 }
 
@@ -259,17 +272,30 @@ async fn token_request(client: &reqwest::Client, endpoint: &str, form: &[(&str, 
     response.json().await.map_err(|_| ERR_TOKEN.to_string())
 }
 
-/// 認可コードを、トークンに替える
-pub async fn exchange(client: &reqwest::Client, server: &AuthServer, client_id: &str, code: &str, verifier: &str, redirect_uri: &str, resource: &str, scope: Option<&str>) -> Result<Tokens, String> {
-    let form = [("grant_type", "authorization_code"), ("code", code), ("redirect_uri", redirect_uri), ("client_id", client_id), ("code_verifier", verifier), ("resource", resource)];
+/// 認可コードを、トークンに替える（`client_secret` は、人が自分で作ったクライアントの秘密。あれば）
+#[allow(clippy::too_many_arguments)]
+pub async fn exchange(
+    client: &reqwest::Client,
+    server: &AuthServer,
+    client_id: &str,
+    client_secret: Option<&str>,
+    code: &str,
+    verifier: &str,
+    redirect_uri: &str,
+    resource: &str,
+    scope: Option<&str>,
+) -> Result<Tokens, String> {
+    let mut form = vec![("grant_type", "authorization_code"), ("code", code), ("redirect_uri", redirect_uri), ("client_id", client_id), ("code_verifier", verifier), ("resource", resource)];
+    form.extend(client_secret.map(|secret| ("client_secret", secret)));
     let value = token_request(client, &server.token_endpoint, &form).await?;
     tokens_from(&value, &server.issuer, client_id, &server.token_endpoint, resource, None, scope)
 }
 
-/// 切れたトークンを、取り直す
-pub async fn refresh(client: &reqwest::Client, tokens: &Tokens) -> Result<Tokens, String> {
+/// 切れたトークンを、取り直す。`client_secret` は、人が自分で作ったクライアントの秘密（Google など。OS の安全な保存場所から読んだもの）
+pub async fn refresh(client: &reqwest::Client, tokens: &Tokens, client_secret: Option<&str>) -> Result<Tokens, String> {
     let refresh_token = tokens.refresh_token.as_deref().ok_or(ERR_TOKEN)?;
-    let form = [("grant_type", "refresh_token"), ("refresh_token", refresh_token), ("client_id", tokens.client_id.as_str()), ("resource", tokens.resource.as_str())];
+    let mut form = vec![("grant_type", "refresh_token"), ("refresh_token", refresh_token), ("client_id", tokens.client_id.as_str()), ("resource", tokens.resource.as_str())];
+    form.extend(client_secret.map(|secret| ("client_secret", secret)));
     let value = token_request(client, &tokens.token_endpoint, &form).await?;
     tokens_from(&value, &tokens.issuer, &tokens.client_id, &tokens.token_endpoint, &tokens.resource, Some(refresh_token), tokens.scope.as_deref())
 }
@@ -327,29 +353,48 @@ fn wait_callback(listener: TcpListener, read: impl Fn(&str) -> Result<String, St
     Err(ERR_LOGIN_TIMEOUT.into())
 }
 
-/// ログインの全体。`open` は、OS の既定のブラウザで、URL を開く関数。`preset_client_id` は、設定で渡された、クライアントの番号
+/// 0.6.65：認可サーバーごとの、認可の要求への足し。Google は、`access_type=offline` が無いと取り直しのトークンをくれない
+/// （1時間ごとにログインし直すことになる）。`prompt=consent` は、2回目からも取り直しのトークンを返してもらうため
+pub fn extra_params(issuer: &str) -> &'static [(&'static str, &'static str)] {
+    let host = reqwest::Url::parse(issuer).ok().and_then(|u| u.host_str().map(str::to_ascii_lowercase));
+    match host.as_deref() {
+        Some("accounts.google.com") => &[("access_type", "offline"), ("prompt", "consent")],
+        _ => &[],
+    }
+}
+
+/// ログインの全体。`open` は、OS の既定のブラウザで、URL を開く関数。`preset_client_id` は、設定で渡された、クライアントの番号。
+/// `client_secret` は、そのクライアントの秘密（あれば）。`scope` は、見本で決めた範囲（あれば、サーバーが勧める範囲より、こちらを使う。
+/// Google はサーバーが全部の範囲を勧めるので、見本では「読むだけ」に絞る）
+#[allow(clippy::too_many_arguments)]
 pub async fn login(
     client: &reqwest::Client,
     endpoint: &reqwest::Url,
     challenge: Option<&str>,
     preset_client_id: Option<&str>,
+    client_secret: Option<&str>,
+    scope: Option<&str>,
     open: &(dyn Fn(&str) -> Result<(), String> + Send + Sync),
 ) -> Result<Tokens, String> {
-    let (server, resource, scope) = discover(client, endpoint, challenge).await?;
+    let (server, resource, suggested) = discover(client, endpoint, challenge).await?;
+    let scope = scope.filter(|s| !s.trim().is_empty()).map(str::to_string).or(suggested);
     // 戻り先：この PC の中の、空いている番号
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| format!("network: {e}"))?;
     let port = listener.local_addr().map_err(|e| format!("network: {e}"))?.port();
     let redirect_uri = format!("http://127.0.0.1:{port}/callback");
-    let client_id = match preset_client_id.filter(|id| !id.trim().is_empty()) {
-        Some(id) => id.trim().to_string(),
+    let preset = preset_client_id.map(str::trim).filter(|id| !id.is_empty());
+    let client_id = match preset {
+        Some(id) => id.to_string(),
         None => register(client, &server, &redirect_uri).await?,
     };
+    // 秘密は、人が決めたクライアントのときだけ使う（動的に登録したクライアントは、秘密を持たない）
+    let client_secret = preset.and(client_secret.map(str::trim).filter(|s| !s.is_empty()));
     let (verifier, challenge_code) = pkce()?;
     let state = random_token(24)?;
-    open(&authorize_url(&server, &client_id, &redirect_uri, &challenge_code, &state, scope.as_deref(), &resource)?)?;
+    open(&authorize_url(&server, &client_id, &redirect_uri, &challenge_code, &state, scope.as_deref(), &resource, extra_params(&server.issuer))?)?;
     let (expected_state, issuer) = (state.clone(), server.issuer.clone());
     let code = tokio::task::spawn_blocking(move || wait_callback(listener, |line| read_callback(line, &expected_state, &issuer))).await.map_err(|_| ERR_LOGIN_TIMEOUT.to_string())??;
-    exchange(client, &server, &client_id, &code, &verifier, &redirect_uri, &resource, scope.as_deref()).await
+    exchange(client, &server, &client_id, client_secret, &code, &verifier, &redirect_uri, &resource, scope.as_deref()).await
 }
 
 #[cfg(test)]
@@ -407,13 +452,22 @@ mod tests {
             token_endpoint: "https://auth.example.com/token".into(),
             registration_endpoint: None,
         };
-        let url = reqwest::Url::parse(&authorize_url(&server, "client-1", "http://127.0.0.1:5555/callback", &challenge, "st", Some("files:read"), "https://mcp.example.com/mcp").unwrap()).unwrap();
+        let url =
+            reqwest::Url::parse(&authorize_url(&server, "client-1", "http://127.0.0.1:5555/callback", &challenge, "st", Some("files:read"), "https://mcp.example.com/mcp", &[]).unwrap()).unwrap();
         let get = |key: &str| url.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.into_owned());
         assert_eq!(get("response_type").as_deref(), Some("code"));
         assert_eq!(get("code_challenge_method").as_deref(), Some("S256"));
         assert_eq!(get("resource").as_deref(), Some("https://mcp.example.com/mcp"));
         assert_eq!(get("redirect_uri").as_deref(), Some("http://127.0.0.1:5555/callback"));
         assert_eq!(get("scope").as_deref(), Some("files:read"));
+    }
+
+    #[test]
+    fn google_is_asked_for_a_refresh_token_and_others_get_nothing_extra() {
+        assert_eq!(extra_params("https://accounts.google.com"), &[("access_type", "offline"), ("prompt", "consent")]);
+        assert_eq!(extra_params("https://accounts.google.com/"), &[("access_type", "offline"), ("prompt", "consent")]);
+        assert!(extra_params("https://mcp.notion.com").is_empty());
+        assert!(extra_params("https://accounts.google.com.evil.example").is_empty());
     }
 
     #[test]

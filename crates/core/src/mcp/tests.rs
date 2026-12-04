@@ -92,6 +92,7 @@ fn fake_server(dir: &Path, era: &str, env: &[(&str, &str)]) -> NewServer {
         transport: Transport::Stdio { command: "node".into(), args: vec![script.to_string_lossy().into_owned(), era.into()], env_names: vec![], cwd: None },
         env: env.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
         token: None,
+        client_secret: None,
         sql_read_only: false,
     }
 }
@@ -288,6 +289,7 @@ async fn bad_configurations_are_refused() {
         transport: Transport::Stdio { command: command.into(), args: vec![], env_names: vec![], cwd: None },
         env: env.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
         token: None,
+        client_secret: None,
         sql_read_only: false,
     };
     assert_eq!(hub.add(stdio("", &[])).unwrap_err(), ERR_BAD_CONFIG);
@@ -296,8 +298,14 @@ async fn bad_configurations_are_refused() {
     for name in ["MAIC_KEY_OPENAI", "PATH", "NODE_OPTIONS", "1BAD", "a b"] {
         assert_eq!(hub.add(stdio("node", &[(name, "v")])).unwrap_err(), ERR_BAD_CONFIG, "{name}");
     }
-    let http =
-        |url: &str| NewServer { name: "x".into(), transport: Transport::Http { url: url.into(), auth: HttpAuth::None, client_id: None }, env: HashMap::new(), token: None, sql_read_only: false };
+    let http = |url: &str| NewServer {
+        name: "x".into(),
+        transport: Transport::Http { url: url.into(), auth: HttpAuth::None, client_id: None, scope: None, secret_url: false },
+        env: HashMap::new(),
+        token: None,
+        client_secret: None,
+        sql_read_only: false,
+    };
     assert_eq!(hub.add(http("http://example.com/mcp")).unwrap_err(), http::ERR_URL);
     assert!(hub.add(http("https://example.com/mcp")).is_ok());
     // 見つからないコマンドは、つなぐときに、失敗として残る
@@ -377,9 +385,10 @@ const TOOLS: &str = r#"[{"name":"search","description":"探す","inputSchema":{"
 fn http_server(url: &str, auth: HttpAuth, token: Option<&str>) -> NewServer {
     NewServer {
         name: "ネットの向こう".into(),
-        transport: Transport::Http { url: format!("{url}/mcp"), auth, client_id: None },
+        transport: Transport::Http { url: format!("{url}/mcp"), auth, client_id: None, scope: None, secret_url: false },
         env: HashMap::new(),
         token: token.map(str::to_string),
+        client_secret: None,
         sql_read_only: false,
     }
 }
@@ -504,6 +513,100 @@ async fn a_modern_server_that_rejects_our_version_is_not_treated_as_legacy() {
     assert!(error.contains("-32022"), "{error}");
     // 挨拶（initialize）には、下がらない
     assert_eq!(count.load(Ordering::SeqCst), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 0.6.65：人が作ったクライアント（番号と秘密）・見本で決めた範囲・鍵を含む URL・説明の無いサーバー・ログインなしでも一覧を返すサーバー
+#[tokio::test(flavor = "multi_thread")]
+async fn a_preset_client_with_a_secret_a_fixed_scope_and_a_secret_url_logs_in() {
+    const KEY: &str = "SECRETKEY1234567890abcdef";
+    let base: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
+    let tokens_seen: Arc<Mutex<Vec<HashMap<String, String>>>> = Arc::new(Mutex::new(Vec::new()));
+    let (origin, log) = (base.clone(), tokens_seen.clone());
+    let url = serve(move |request| {
+        let me = origin.lock().unwrap().clone();
+        let path = request.path.split('?').next().unwrap_or_default().to_string();
+        if path == format!("/mcp/{KEY}/message") {
+            // Google の MCP のように、ログインしていなくても、道具の一覧を返す
+            let id = request.json()["id"].clone();
+            return ok_json(json!({ "jsonrpc": "2.0", "id": id, "result": { "resultType": "complete", "tools": serde_json::from_str::<Value>(TOOLS).unwrap() } }));
+        }
+        match path.as_str() {
+            // 保護されたリソースの説明は無い（古い形）。認可サーバーは、宛先の場所（オリジン）にある。動的な登録は、できない
+            "/.well-known/oauth-authorization-server" => ok_json(json!({
+                "issuer": me.clone(), "authorization_endpoint": format!("{me}/authorize"), "token_endpoint": format!("{me}/token"),
+                "code_challenge_methods_supported": ["S256"],
+            })),
+            "/token" => {
+                let form: HashMap<String, String> = reqwest::Url::parse(&format!("http://x/?{}", request.body)).unwrap().query_pairs().into_owned().collect();
+                log.lock().unwrap().push(form);
+                ok_json(json!({ "access_token": "access-2", "refresh_token": "refresh-2", "expires_in": 3600, "token_type": "Bearer" }))
+            }
+            _ => reply("404 Not Found", "text/plain", "", ""),
+        }
+    })
+    .await;
+    *base.lock().unwrap() = url.clone();
+
+    let dir = temp_dir("oauth-preset");
+    let (hub, secrets, _) = hub(&dir);
+    let id = hub
+        .add(NewServer {
+            name: "見本".into(),
+            transport: Transport::Http { url: format!("{url}/mcp/{KEY}/message"), auth: HttpAuth::Oauth, client_id: Some("my-client".into()), scope: Some("read.only".into()), secret_url: true },
+            env: HashMap::new(),
+            token: None,
+            client_secret: Some("my-secret".into()),
+            sql_read_only: false,
+        })
+        .unwrap();
+    // 鍵を含む URL と、クライアントの秘密は、設定のファイルにも、画面に渡す様子にも、出ない
+    let file = std::fs::read_to_string(dir.join("mcp.json")).unwrap();
+    assert!(!file.contains(KEY) && !file.contains("my-secret"));
+    assert_eq!(hub.views()[0].target, format!("{url}/…"));
+    assert!(!serde_json::to_string(&hub.views()).unwrap().contains(KEY));
+    assert_eq!(secrets.get(&format!("mcp:{id}:url")).unwrap(), Some(format!("{url}/mcp/{KEY}/message")));
+    assert_eq!(secrets.get(&format!("mcp:{id}:client-secret")).unwrap().as_deref(), Some("my-secret"));
+
+    // 一覧は返ってくるが、まだログインしていないので、「ログインが要る」
+    assert_eq!(hub.connect(&id).await.unwrap_err(), http::ERR_AUTH);
+    assert_eq!(hub.views()[0].status, Status::LoginNeeded);
+
+    let opened: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let record = opened.clone();
+    let open = move |target: &str| -> Result<(), String> {
+        *record.lock().unwrap() = Some(target.to_string());
+        let authorize = reqwest::Url::parse(target).unwrap();
+        let get = |key: &str| authorize.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.into_owned()).unwrap();
+        let (redirect, state) = (get("redirect_uri"), get("state"));
+        std::thread::spawn(move || {
+            let address = redirect.trim_start_matches("http://").trim_end_matches("/callback").to_string();
+            let mut stream = std::net::TcpStream::connect(&address).unwrap();
+            use std::io::{Read as _, Write as _};
+            stream.write_all(format!("GET /callback?code=the-code&state={state} HTTP/1.1\r\nHost: {address}\r\n\r\n").as_bytes()).unwrap();
+            let mut page = String::new();
+            let _ = stream.read_to_string(&mut page);
+        });
+        Ok(())
+    };
+    hub.login(&id, &open).await.unwrap();
+    let authorize = reqwest::Url::parse(opened.lock().unwrap().as_deref().unwrap()).unwrap();
+    let get = |key: &str| authorize.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.into_owned());
+    // 人が決めたクライアントを使い、見本で決めた範囲だけを頼む。資源は、本当の URL
+    assert_eq!(get("client_id").as_deref(), Some("my-client"));
+    assert_eq!(get("scope").as_deref(), Some("read.only"));
+    assert_eq!(get("resource"), Some(format!("{url}/mcp/{KEY}/message")));
+    assert_eq!(get("access_type"), None);
+    let form = tokens_seen.lock().unwrap()[0].clone();
+    assert_eq!((form["client_id"].as_str(), form["client_secret"].as_str()), ("my-client", "my-secret"));
+    assert_eq!(hub.views()[0].status, Status::Ready);
+
+    // 外すと、秘密も消える
+    hub.remove(&id).unwrap();
+    for key in ["url", "client-secret", "oauth"] {
+        assert_eq!(secrets.get(&format!("mcp:{id}:{key}")).unwrap(), None);
+    }
+    hub.shutdown();
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -750,6 +853,7 @@ async fn a_fake_engine_server_is_reached_only_inside_the_working_copy() {
             transport: Transport::Stdio { command: "node".into(), args: vec![script.to_string_lossy().into_owned(), "modern".into()], env_names: vec![], cwd: None },
             env: Default::default(),
             token: None,
+            client_secret: None,
             sql_read_only: false,
         })
         .unwrap();

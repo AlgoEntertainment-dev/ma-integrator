@@ -1,5 +1,6 @@
 import { imageChoices, relayGen } from './relayGen'
 import { autoIntegrable, autoIntegrateCheck, autoIntegrateOn, integrateStop } from './autoIntegrate'
+import { smallPlan } from './autoApprove'
 import { budgetOf, effectiveLimit, LIMIT_KEYS, LIMIT_RANGES, limitOrUnlimited, newWatches } from './limits'
 import {
   toolImageMode,
@@ -97,6 +98,8 @@ import {
   type FileExcerpt,
   imagePlaces,
   SEAT_SHOT_SIDE,
+  missingFromReport,
+  type UnfinishedTask,
 } from '../engine'
 import { GEN_KINDS, genPrice, imageModelsOf, imagePrice } from '../catalog'
 import { autoOutputLimit, reviewerChoices, searchBilledPerPrompt, searchPriceOf, withBuiltins, withCachePrices, type Catalog } from '../catalog'
@@ -151,6 +154,7 @@ import type { Delivery } from '../engine/types'
 import { CREATE_TOOL, fixRequest, githubServer, parseComments, parseCreated, parseState, parseStatus, prKeys, prText, READ_TOOL, AUTO_FIX_MAX } from './pullRequest'
 import { issueServer, LIST_PAGE_SIZES, LIST_TOOL, listArgs, parseIssue, readArgs, readIssueList } from './issues'
 import { dueSlot, normalizeSchedule, passedSlot, recordRun, scheduleSkip, type ScheduleRun } from './schedule'
+import { applyWatchInput, CI_TOOL, ciEvents, freshEvents, issueEvents, mailEvents, markWatched, primeWatch, WATCH_EVENTS_MAX, WATCH_TICK_MS, watchText, type Watch, type WatchEvent } from './watch'
 import type { PullRequest } from './types'
 import { PROTOCOL_VERSION, type CoreCommand, type CoreEvent, type CoreEventBody, type CoreState } from './protocol'
 import {
@@ -1362,7 +1366,15 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       // 0.6.15：言葉で開く道具を、契約の CLI の席（中継）とエージェント（中継）にも渡す会話（作業場所があって、この PC で開けるとき）
       ...(openable(conv) ? { openConv: { convId: conv.id, note: OPEN_TOOLS_NOTE } } : {}),
       // 記憶：この会話に添えると決めたものを、指示のうしろに足す（会話のあいだ、変えない）
-      systemNote: conv.memoryOff ? undefined : memoryNote(conv.memory ?? []),
+      // 0.6.65：決まった時間の実行では、報告の前に、終わっていないものを確かめるよう、どの席にも頼む
+      // 0.6.65：「いま伝える」で前の返事を止めて送った回は、前の依頼の残りも続けるよう頼む
+      systemNote: [
+        conv.memoryOff ? '' : memoryNote(conv.memory ?? []),
+        conv.runs.find((r) => r.id === runId)?.scheduled ? prompts.SCHEDULED_NOTE : '',
+        conv.runs.find((r) => r.id === runId)?.steered ? prompts.STEER_NOTE : '',
+      ]
+        .filter((x) => x?.trim())
+        .join('\n\n') || undefined,
       // 0.6.14：時間と回数の上限は、会話の値（無ければ設定）。無制限は Infinity
       agentLimits: {
         timeLimitSec: effectiveLimit(conv, state.settings, 'agentTimeLimitMin') * 60,
@@ -1709,7 +1721,8 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     by: Actor | undefined = actor,
     bench?: RunRecord['bench'],
     previous?: 'continue',
-    scheduled?: { autoApprove?: boolean },
+    scheduled?: { autoApprove?: boolean; event?: boolean },
+    steered?: boolean,
   ): Promise<void> {
     const attachments = cleanAttachments(attached)
     // 添付だけを送るときは、本文を補う（空の発言は、履歴に入らないため）
@@ -1765,6 +1778,9 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       ...(by ? { by } : {}),
       ...(skipped ? { unintegratedPrev: skipped } : {}),
       ...(scheduled?.autoApprove ? { autoApprove: true } : {}),
+      ...(scheduled ? { scheduled: true } : {}),
+      ...(scheduled?.event ? { trigger: 'event' as const } : {}),
+      ...(steered ? { steered: true } : {}),
     }
     updateConv(convId, (c) => ({
       ...c,
@@ -1964,12 +1980,16 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
 
   /**
    * 0.6.64：予約の回で「計画を自動で承認する」なら、計画ができたところで承認する。計画に問題があれば（席が無い など）、人を待つ。
+   * 0.6.65：設定の「小さな計画は、承認を待たずに始める」がオンで、計画が小さければ（smallPlan）、人が送った回も承認する。
+   * 「効果を測る」・比較検証・新しい「並列」（人が作業を分ける）は、小さくても待つ。
    * 作業は待たずに進める（ほかの会話の予約を、作業が終わるまで止めないため）
    */
   function autoApproveIfAsked(convId: string, runId: string): void {
     const conv = find(convId)
     const run = awaitingApproval(convId)
-    if (!conv || run?.id !== runId || !run.autoApprove || !run.plan || planProblem(conv, run.plan)) return
+    if (!conv || run?.id !== runId || !run.plan || planProblem(conv, run.plan)) return
+    const small = state.settings.autoApproveSmall === true && !run.compare && !run.bench && !run.direct && smallPlan(conv, run.plan)
+    if (!run.autoApprove && !small) return
     void approvePlan(convId, true)
   }
 
@@ -2001,6 +2021,7 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
         ...(record?.direct ? { direct: true } : {}),
         ...(followUp ? { followUp } : {}),
         ...(reviewed ? { reviewByManager: true, noReport: true } : {}),
+        ...(record?.scheduled ? { unattended: true } : {}),
         ...(plain
           ? {
               note: conv.note ?? emptyNote(),
@@ -2010,6 +2031,8 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
             }
           : {}),
         checkpoints: checkpointInbox(runId),
+        // 0.6.65：この実行の途中で、人が全体（マネージャー）に伝えたこと（最終報告で、1つずつ、どうしたかを書かせる）
+        interjections: () => (find(convId)?.entries ?? []).filter((e) => e.runId === runId && e.talk && e.seatId === null).map((e) => e.content),
         // 直す作業の指示を書くときに、計画と同じく、ファイルの中身（頭の部分）を渡す（ISSUES 238）
         ...(conv.workspace && platform.workspaceExcerpts ? { excerpts: () => platform.workspaceExcerpts!(convId) } : {}),
         ...(conv.workspace && conv.workspace.projectConfig !== false ? { projectConfig: true } : {}),
@@ -2034,13 +2057,43 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
             runs: c.runs.map((r) => (r.id === runId ? { ...r, noteWritten: true, noteDelta: noteDelta(c.note, note, r.noteDelta) } : r)),
           })),
       }).finally(() => (awake ? awake.release(runId).catch(() => undefined) : undefined))
+      // 0.6.65：実行が終わるまでに、エンジンが受け取らなかった話しかけ（終わりぎわに届いたもの）を、捨てずに取っておく
+      const leftover = inboxes.get(runId)?.queue.splice(0) ?? []
       inboxes.delete(runId)
       // 確認不能のタスクか、止めて見る作業が残ったら、ユーザーの判断を待つ
       const status = result.outcome === 'needs_decision' ? 'awaiting_decision' : result.outcome
       setRunStatus(convId, runId, status, { board: result.board, budgetBlock: ctx.budgetBlock, ...(result.plan ? { plan: result.plan } : {}), ...(result.finishing ? { finishing: result.finishing } : {}) })
+      keepLeftover(convId, runId, leftover)
+      // 0.6.65：最終報告に、終わっていない作業の全部が書かれたかを、アプリが確かめる。抜けていれば、報告の終わりに足す
+      if (result.unfinished?.length) appendUnfinished(convId, runId, result.unfinished)
       // 0.6.0（A）：実行の途中で渡せなかった話しかけを、終わってから渡す（この実行の片付けが済んでから）
       if (status === 'completed') setTimeout(() => void flushHeld(convId), 0)
     })
+  }
+
+  /**
+   * 0.6.65：実行の終わりぎわに届いて、エンジンが受け取らなかった話しかけを、捨てない。
+   * 足す作業は、実行のあとで送る依頼に入れる（新しい依頼として動く）。作業者への話しかけは、まだ聞いていないものとして残す（あとで、直しとして渡す）
+   */
+  function keepLeftover(convId: string, runId: string, leftover: CheckpointDecision[]): void {
+    for (const d of leftover) {
+      if (d.action === 'add') queueAdd(convId, d.text)
+      else if (d.action === 'message' && !d.delivered) {
+        const text = d.text.slice(0, 4000)
+        updateRun(convId, runId, (r) => ({ ...r, board: r.board?.map((s) => (s.taskId === d.taskId ? { ...s, direct: [...(s.direct ?? []), text].slice(-20), unheard: [...(s.unheard ?? []), text].slice(-20) } : s)) }))
+      }
+    }
+  }
+
+  /** 0.6.65：最終報告に書かれていない、終わっていない作業を、報告の終わりに足す（報告を書いた AI が省いても、抜けないように） */
+  function appendUnfinished(convId: string, runId: string, unfinished: UnfinishedTask[]): void {
+    const report = [...(find(convId)?.entries ?? [])].reverse().find((e) => e.runId === runId && e.kind === 'report' && e.status === 'done')
+    if (!report) return
+    const missing = missingFromReport(report.content, unfinished)
+    if (missing.length === 0) return
+    const lines = missing.map((u) => t.finishing.leftItem(u.taskId, t.board.status[u.status] ?? u.status, u.reason))
+    const added = `\n\n${t.finishing.leftTitle}\n${lines.join('\n')}`
+    updateConv(convId, (c) => ({ ...c, entries: c.entries.map((e) => (e.id === report.id ? { ...e, content: e.content + added } : e)) }))
   }
 
   // ---- 新しい「並列」：終わった作業を、あとから見直す ----
@@ -2683,6 +2736,142 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       schedule: { ...fresh, ...(Number.isFinite(lastSlot) ? { lastSlot } : {}), ...(c.schedule?.last ? { last: c.schedule.last } : {}), ...(c.schedule?.history ? { history: c.schedule.history } : {}) },
     }))
     armSchedules()
+  }
+
+  // ---- 0.6.65：出来事で動かす（決まった送り主のメール・新しい Issue・CI の失敗。会話ごとに1つ） ----
+
+  let watchTimer: ReturnType<typeof setTimeout> | undefined
+  /** いま確かめている会話（同じ会話を、2つ同時に確かめない） */
+  const watching = new Set<string>()
+
+  /** オンのものがあるときだけ、次に確かめる時を決める */
+  function armWatches(): void {
+    if (watchTimer) clearTimeout(watchTimer)
+    watchTimer = undefined
+    if (!state.conversations.some((c) => c.watch?.enabled)) return
+    watchTimer = setTimeout(() => void tickWatches(), WATCH_TICK_MS)
+  }
+
+  async function tickWatches(): Promise<void> {
+    watchTimer = undefined
+    for (const conv of state.conversations.filter((c) => c.watch?.enabled)) await checkWatch(conv.id)
+    armWatches()
+  }
+
+  const setWatchState = (convId: string, fn: (w: Watch) => Watch): void => updateConv(convId, (c) => (c.watch ? { ...c, watch: fn(c.watch) } : c))
+
+  /** 出来事を探す（読むだけ）。見つけたもの（新しいかどうかは、まだ分けない）か、確かめられない訳 */
+  async function lookWatch(convId: string, w: Watch): Promise<{ events: WatchEvent[] } | { error: string }> {
+    const g = t.watch
+    if (w.kind === 'mail') {
+      if (!platform.mail || !w.mailboxId || !w.sender) return { error: g.errors.noMail }
+      const since = Math.floor((w.primedAt ?? Date.now()) / 1000)
+      const skip = (w.seen ?? []).map((k) => Number(k.split(':')[1])).filter((n) => Number.isInteger(n) && n > 0)
+      try {
+        const items = await platform.mail.list(w.mailboxId, w.sender, since, skip)
+        return { events: mailEvents(items, w.subject, g.mailTitle) }
+      } catch (err) {
+        const code = String(err).split(':')[0]
+        return { error: t.vault.errors[code] ?? errorText(err) }
+      }
+    }
+    if (!platform.mcp) return { error: g.errors.noGithub }
+    const repo = find(convId)?.workspace ? await platform.agents?.pr?.repo?.(convId).catch(() => null) : null
+    if (!find(convId)?.workspace) return { error: t.issues.noWorkspace }
+    if (!repo) return { error: t.issues.noRepo }
+    const usable = (name: string) => mcpServers.find((s) => s.enabled && s.status === 'ready' && s.tools.some((x) => x.name === name && x.enabled && !x.changed))
+    try {
+      if (w.kind === 'issue') {
+        const server = usable(LIST_TOOL)
+        if (!server) return { error: t.issues.noServer }
+        let res = await platform.mcp.call(server.id, LIST_TOOL, listArgs(repo.owner, repo.repo, true, 10))
+        // 古い版の道具は、state が小文字
+        if (res.isError) res = await platform.mcp.call(server.id, LIST_TOOL, listArgs(repo.owner, repo.repo, false, 10))
+        const events = res.isError ? undefined : issueEvents(res.content, w.label)
+        if (!events) return { error: res.isError ? t.issues.failed(res.content.slice(0, 200)) : t.issues.unreadable }
+        // 新しい Issue だけ、本文も読む（外から来た文として渡す）
+        const found = issueServer(mcpServers)
+        const fresh = w.primedAt === undefined ? [] : freshEvents(w, events).slice(0, WATCH_EVENTS_MAX)
+        for (const e of fresh) {
+          if (!found || !e.n) break
+          const one = await platform.mcp.call(found.server.id, found.readTool, readArgs(found.readTool, repo.owner, repo.repo, e.n)).catch(() => undefined)
+          const issue = one && !one.isError ? parseIssue(one.content) : undefined
+          if (issue?.body) e.body = issue.body
+        }
+        return { events }
+      }
+      const server = usable(CI_TOOL)
+      if (!server) return { error: g.errors.noActions }
+      const res = await platform.mcp.call(server.id, CI_TOOL, { method: 'list_workflow_runs', owner: repo.owner, repo: repo.repo, perPage: 20 })
+      const events = res.isError ? undefined : ciEvents(res.content, w.branch)
+      if (!events) return { error: res.isError ? t.issues.failed(res.content.slice(0, 200)) : t.issues.unreadable }
+      return { events }
+    } catch (err) {
+      return { error: t.issues.failed(errorText(err)) }
+    }
+  }
+
+  /**
+   * 出来事を確かめる。初めてなら、今あるものを見ただけにする。新しいものがあれば、決めた依頼に添えて送る。
+   * 動かせないときは、見たことにしない（次に確かめたときに、もう一度試す）
+   */
+  async function checkWatch(convId: string): Promise<void> {
+    const w0 = find(convId)?.watch
+    if (!w0?.enabled || watching.has(convId)) return
+    watching.add(convId)
+    try {
+      const found = await lookWatch(convId, w0)
+      const conv = find(convId)
+      const w = conv?.watch
+      const now = Date.now()
+      // 確かめているあいだに、決め直した・やめたときは、その結果を使わない
+      if (!conv || !w?.enabled || w.kind !== w0.kind || w.sender !== w0.sender || w.mailboxId !== w0.mailboxId || w.label !== w0.label || w.branch !== w0.branch || w.subject !== w0.subject) return
+      if ('error' in found) return setWatchState(convId, (x) => ({ ...x, checkedAt: now, error: found.error }))
+      if (w.primedAt === undefined) return setWatchState(convId, (x) => primeWatch(x, found.events, now))
+      const fresh = freshEvents(w, found.events).slice(0, WATCH_EVENTS_MAX)
+      if (fresh.length === 0) return setWatchState(convId, (x) => ({ ...x, checkedAt: now, error: undefined, waiting: undefined }))
+      const toNew = w.target === 'new'
+      const prevId = toNew ? w.history?.find((h) => h.convId)?.convId : undefined
+      const manager = resolveMode(conv.mode, conv.seats.length) === 'manager'
+      const skip = scheduleSkip(conv, !!sendBlocker(conv, state.keys, state.models), !toNew && manager && !!platform.agents && !!unintegratedRun(conv), prevId ? find(prevId) : undefined, w.target)
+      if (skip) return setWatchState(convId, (x) => ({ ...x, checkedAt: now, error: undefined, waiting: skip }))
+      const target = toNew ? spawnScheduled(conv, now) : undefined
+      setWatchState(convId, (x) => markWatched(x, fresh, now, target))
+      await send(target ?? convId, watchText(w, fresh, { title: t.watch.eventsTitle(fresh.length), note: t.watch.eventsNote, event: t.watch.eventHead }), undefined, undefined, undefined, undefined, undefined, { autoApprove: w.autoApprove === true, event: true })
+    } finally {
+      watching.delete(convId)
+    }
+  }
+
+  /** 0.6.65：「留守のあいだに」のまとめで、見たことにする（動いている回は、そのまま） */
+  function markAwaySeen(runs: unknown): void {
+    if (!Array.isArray(runs)) return
+    for (const item of runs.slice(0, 500)) {
+      const { convId, runId } = (item ?? {}) as { convId?: unknown; runId?: unknown }
+      if (typeof convId !== 'string' || typeof runId !== 'string') continue
+      const run = find(convId)?.runs.find((r) => r.id === runId)
+      if (!run?.scheduled || run.awaySeen || run.status === 'running') continue
+      updateRun(convId, runId, (r) => ({ ...r, awaySeen: true }))
+    }
+  }
+
+  /** 出来事で動かすことを決める・やめる。確かめる先が変わったら、もう一度「初めて」から */
+  function setWatch(convId: string, raw: unknown): void {
+    const conv = find(convId)
+    if (!conv) return
+    if (raw === null) {
+      updateConv(convId, (c) => {
+        const { watch: _w, ...rest } = c
+        return rest
+      })
+      return armWatches()
+    }
+    const next = applyWatchInput(conv.watch, raw)
+    if (!next) return
+    updateConv(convId, (c) => ({ ...c, watch: next }))
+    armWatches()
+    // 決めたら、すぐ一度確かめる（初めてなら、今あるものを見ただけにする）
+    if (next.enabled) void checkWatch(convId)
   }
 
   // ---- 0.6.24：GitHub の Issue から作業を始める（読むだけ。選んだ Issue は、頼んだ画面の入力欄に入る） ----
@@ -3454,6 +3643,8 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
 
   /** 全体のタブで、マネージャーと話している最中の呼び出し（会話ごとに1つ。止めるで、止まる） */
   const talks = new Map<string, AbortController>()
+  /** 0.6.65：マネージャーが別の話を考えているあいだに届いた話しかけ（順に渡す） */
+  const talkWaiting = new Map<string, string[]>()
 
   /** 話しかけの記録を足す（全体の記録に入り、to があれば、その席のタブにも出る）。id を返す */
   function talkRecord(convId: string, runId: string, content: string, fields: Partial<Entry>, speaker?: { seatId: string | null; name: string }): string {
@@ -3680,7 +3871,8 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     if (!conv || !queueReady(conv) || controllers.has(convId) || preparing.has(convId) || sendBlocker(conv, state.keys, state.models)) return
     const [first] = conv.queued!
     queueRemove(convId, first.id)
-    await send(convId, first.text)
+    // 0.6.65：「いま伝える」で前の返事を止めて送るときは、前の依頼の残りも続けるよう頼む
+    await send(convId, first.text, undefined, undefined, actor, undefined, undefined, undefined, first.now === true)
   }
 
   /**
@@ -3690,7 +3882,7 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
   async function steer(convId: string, text: unknown): Promise<void> {
     const conv = find(convId)
     if (!conv) return
-    const way = steerWay(conv, talks.has(convId))
+    const way = steerWay(conv)
     if (way === 'manager') return talkToManager(convId, text)
     if (way === 'restart') {
       queueAdd(convId, text, true)
@@ -3707,9 +3899,19 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
   async function talkToManager(convId: string, text: unknown): Promise<void> {
     const content = typeof text === 'string' ? text.trim().slice(0, 4000) : ''
     const conv = find(convId)
-    const manager = conv?.seats.find((s) => s.id === conv.mode.managerSeatId)
-    const run = conv?.runs.find((r) => (r.status === 'running' || r.status === 'awaiting_decision') && r.plan && r.board && !r.direct)
-    if (!conv || !content || !manager || !run?.plan || !run.board || talks.has(convId)) return
+    if (!conv || !content) return
+    // 0.6.65：マネージャーが別の話を考えているあいだに届いたものは、捨てずに待たせて、順に渡す
+    if (talks.has(convId)) {
+      talkWaiting.set(convId, [...(talkWaiting.get(convId) ?? []), content].slice(-QUEUE_MAX))
+      return
+    }
+    const manager = conv.seats.find((s) => s.id === conv.mode.managerSeatId)
+    const run = conv.runs.find((r) => (r.status === 'running' || r.status === 'awaiting_decision') && r.plan && r.board && !r.direct)
+    // 0.6.65：渡せる実行が、もう終わっていたら、捨てずに「終わったら送る」に入れる（新しい依頼として送る）
+    if (!manager || !run?.plan || !run.board) {
+      queueAdd(convId, content)
+      return
+    }
     talkRecord(convId, run.id, content, { talk: true })
     const ac = new AbortController()
     talks.set(convId, ac)
@@ -3729,7 +3931,12 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       // 答えは、JSON のままではなく、人への返事として見せる
       updateConv(convId, (c) => ({ ...c, entries: c.entries.map((e) => (e.id === entry.id ? { ...e, content: decision.reply, talk: true } : e)) }))
       if (decision.action === 'tell') await messageSeat(convId, decision.seatId, decision.text, false, undefined, { seatId: manager.id, name: manager.name })
-      else if (decision.action === 'plan') {
+      else if (decision.action === 'add') {
+        // 0.6.65：新しい作業を、いまの作業を止めずに、計画の後ろに足す。実行が、もう動いていなければ、あとで新しい依頼として送る
+        const live = find(convId)?.runs.find((r) => r.id === run.id)
+        if (live?.status === 'running' && inboxes.has(run.id)) pushDecision(run.id, { taskId: '', action: 'add', tasks: decision.tasks, text: content })
+        else queueAdd(convId, content)
+      } else if (decision.action === 'plan') {
         updateRun(convId, run.id, (r) => ({ ...r, amendAsk: { id: newId(), tasks: decision.tasks } }))
         // 人が答えるまで、その作業を始めない（動いている実行だけ）
         pushDecision(run.id, { taskId: decision.tasks[0]?.id ?? '', action: 'amend_hold', ids: decision.tasks.map((t) => t.id), on: true })
@@ -3741,6 +3948,11 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
         })
     } finally {
       if (talks.get(convId) === ac) talks.delete(convId)
+      // 0.6.65：待たせていた話しかけを、次に渡す
+      const [next, ...rest] = talkWaiting.get(convId) ?? []
+      if (rest.length > 0) talkWaiting.set(convId, rest)
+      else talkWaiting.delete(convId)
+      if (next) void talkToManager(convId, next)
     }
   }
 
@@ -4021,6 +4233,8 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
         return void undoAutoIntegration(command.convId, command.runId)
       case 'auto_notice_close':
         return closeAutoNotice(command.convId, command.runId)
+      case 'away_seen':
+        return markAwaySeen(command.runs)
       case 'pr_push':
         return void pushPr(command.convId, command.runId)
       case 'pr_refresh':
@@ -4041,6 +4255,10 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
         return setSchedule(command.convId, command.schedule)
       case 'schedule_run':
         return void fireSchedule(command.convId, Date.now())
+      case 'watch_set':
+        return setWatch(command.convId, command.watch)
+      case 'watch_check':
+        return void checkWatch(command.convId)
       case 'issue_read':
         return void readIssue(command.convId, command.number, origin)
       case 'compare_start':
@@ -4116,6 +4334,8 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     publishSnapshot()
     // 0.6.24：決まった時間に動かす予定があれば、時刻を見始める
     armSchedules()
+    // 0.6.65：出来事で動かすものがあれば、確かめ始める（最初は、少し待ってから）
+    armWatches()
     platform.onKeysChanged(() => void refreshKeys())
     // エージェントの登録が変わったら、エージェントの席の「モデル一覧」を取り直す
     platform.agents?.onChanged(() => {

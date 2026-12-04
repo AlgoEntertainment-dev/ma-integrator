@@ -65,9 +65,16 @@ pub enum Transport {
         url: String,
         #[serde(default)]
         auth: HttpAuth,
-        /// OAuth で、あらかじめ決めてあるクライアントの番号（無ければ、動的に登録する）
+        /// OAuth で、あらかじめ決めてあるクライアントの番号（無ければ、動的に登録する）。秘密は、OS の安全な保存場所
         #[serde(default)]
         client_id: Option<String>,
+        /// 0.6.65：OAuth で求める範囲（見本で決める。無ければ、サーバーが勧める範囲）
+        #[serde(default)]
+        scope: Option<String>,
+        /// 0.6.65：URL そのものが鍵（Zoho MCP の `…/mcp/<鍵>/message` など）。本当の URL は OS の安全な保存場所に置き、
+        /// 設定のファイルと画面には、場所（オリジン）だけを書く
+        #[serde(default)]
+        secret_url: bool,
     },
 }
 
@@ -131,6 +138,9 @@ pub struct NewServer {
     pub env: HashMap<String, String>,
     #[serde(default)]
     pub token: Option<String>,
+    /// 0.6.65：OAuth のクライアントの秘密（人が自分で作ったクライアント。Google など）
+    #[serde(default)]
+    pub client_secret: Option<String>,
     /// SQL を読むだけにする（DB の見本は、いつも true で足す）
     #[serde(default)]
     pub sql_read_only: bool,
@@ -274,8 +284,18 @@ fn check_transport(transport: &Transport) -> Result<(), String> {
             }
             Ok(())
         }
-        Transport::Http { url, .. } => http::check_url(url).map(|_| ()),
+        Transport::Http { url, scope, .. } => {
+            if scope.as_deref().is_some_and(|s| s.len() > 2000 || s.contains(['\n', '\r', '\0'])) {
+                return Err(ERR_BAD_CONFIG.into());
+            }
+            http::check_url(url).map(|_| ())
+        }
     }
+}
+
+/// 0.6.65：鍵を含む URL の、画面と設定のファイルに書く形（場所だけ）
+fn masked_url(url: &str) -> String {
+    reqwest::Url::parse(url).map(|u| format!("{}/…", u.origin().ascii_serialization())).unwrap_or_else(|_| "…".to_string())
 }
 
 /// 番号を作る：名前のうち、英数字のところ ＋ 時刻からの短い印（ほかと重ならなければよい。秘密ではない）
@@ -348,6 +368,12 @@ fn secret_token(id: &str) -> String {
 }
 fn secret_oauth(id: &str) -> String {
     format!("mcp:{id}:oauth")
+}
+fn secret_client(id: &str) -> String {
+    format!("mcp:{id}:client-secret")
+}
+fn secret_url(id: &str) -> String {
+    format!("mcp:{id}:url")
 }
 
 impl Hub {
@@ -458,6 +484,17 @@ impl Hub {
                 }
             }
         }
+        for key in [secret_client(&config.id), secret_url(&config.id)] {
+            if let Ok(Some(value)) = self.secrets.get(&key) {
+                // 鍵を含む URL は、道のりの長い区切り（鍵）も、ひとつずつ伏せる
+                if key.ends_with(":url") {
+                    if let Ok(url) = reqwest::Url::parse(&value) {
+                        values.extend(url.path_segments().into_iter().flatten().filter(|s| s.len() >= 16).map(|s| Secret::new(s.to_string())));
+                    }
+                }
+                values.push(Secret::new(value));
+            }
+        }
         for key in [secret_token(&config.id), secret_oauth(&config.id)] {
             if let Ok(Some(value)) = self.secrets.get(&key) {
                 // OAuth のぶんは、JSON の中の、トークンだけを伏せる
@@ -504,6 +541,13 @@ impl Hub {
         if let (Transport::Http { auth: HttpAuth::Token, .. }, Some(token)) = (&transport, new.token.as_deref().filter(|t| !t.trim().is_empty())) {
             self.secrets.set(&secret_token(&id), token.trim())?;
         }
+        if let (Transport::Http { auth: HttpAuth::Oauth, client_id: Some(_), .. }, Some(secret)) = (&transport, new.client_secret.as_deref().map(str::trim).filter(|s| !s.is_empty())) {
+            self.secrets.set(&secret_client(&id), secret)?;
+        }
+        if let Transport::Http { url, secret_url: true, .. } = &mut transport {
+            self.secrets.set(&secret_url(&id), url.trim())?;
+            *url = masked_url(url);
+        }
         let config = ServerConfig { id: id.clone(), name, enabled: true, transport, disabled_tools: Vec::new(), tool_pins: HashMap::new(), sql_read_only: new.sql_read_only };
         let servers = {
             let mut state = self.state.lock().unwrap();
@@ -529,6 +573,8 @@ impl Hub {
         }
         let _ = self.secrets.delete(&secret_token(id));
         let _ = self.secrets.delete(&secret_oauth(id));
+        let _ = self.secrets.delete(&secret_client(id));
+        let _ = self.secrets.delete(&secret_url(id));
         let servers = {
             let mut state = self.state.lock().unwrap();
             state.servers.retain(|s| s.id != id);
@@ -657,7 +703,16 @@ impl Hub {
                 }
                 Ok(Conn::Stdio(stdio::StdioClient::spawn(&stdio::StdioSpec { command: command.clone(), args, env, cwd: Some(cwd) })?))
             }
-            Transport::Http { url, auth, .. } => {
+            Transport::Http { url, auth, secret_url: hidden, .. } => {
+                // 鍵を含む URL は、OS の安全な保存場所から読む（確かめ用の写しは、元のサーバーのもの）
+                let real;
+                let url = if *hidden {
+                    let owner = self.state.lock().unwrap().copy_sources.get(&config.id).cloned().unwrap_or_else(|| config.id.clone());
+                    real = self.secrets.get(&secret_url(&owner))?.ok_or(ERR_BAD_CONFIG)?;
+                    &real
+                } else {
+                    url
+                };
                 let token = match auth {
                     HttpAuth::None => None,
                     HttpAuth::Token => self.secrets.get(&secret_token(&config.id))?.map(Secret::new),
@@ -676,7 +731,8 @@ impl Hub {
             return true;
         }
         let Ok(http) = http::client() else { return false };
-        match oauth::refresh(&http, &tokens).await {
+        let secret = self.secrets.get(&secret_client(&config.id)).ok().flatten();
+        match oauth::refresh(&http, &tokens, secret.as_deref()).await {
             Ok(fresh) => {
                 let saved = serde_json::to_string(&fresh).ok().is_some_and(|text| self.secrets.set(&secret_oauth(&config.id), &text).is_ok());
                 client.set_token(Some(Secret::new(fresh.access_token)));
@@ -749,6 +805,12 @@ impl Hub {
                 }
                 other => other,
             };
+            // 0.6.65：ログインしていなくても道具の一覧を返すサーバー（Google の MCP）がある。OAuth で、まだトークンが無ければ、ログインが要る
+            let logged_out = matches!(config.transport, Transport::Http { auth: HttpAuth::Oauth, .. }) && !matches!(self.secrets.get(&secret_oauth(&config.id)), Ok(Some(_)));
+            let listed = match listed {
+                Ok(_) if logged_out => Err(http::Failure::Auth(None)),
+                other => other,
+            };
             match listed {
                 Ok((tools, rejected, http_era)) => Ok((Arc::new(conn), tools, rejected, era.or(http_era))),
                 Err(http::Failure::Auth(challenge)) => Err((Status::LoginNeeded, http::ERR_AUTH.to_string(), challenge)),
@@ -793,10 +855,12 @@ impl Hub {
     /// OAuth でログインする。`open` は、OS の既定のブラウザで、URL を開く関数。済んだら、つなぎ直す
     pub async fn login(&self, id: &str, open: &(dyn Fn(&str) -> Result<(), String> + Send + Sync)) -> Result<(), String> {
         let config = self.config(id)?;
-        let Transport::Http { url, auth: HttpAuth::Oauth, client_id } = &config.transport else { return Err(ERR_BAD_CONFIG.into()) };
-        let endpoint = http::check_url(url)?;
+        let Transport::Http { url, auth: HttpAuth::Oauth, client_id, scope, secret_url: hidden } = &config.transport else { return Err(ERR_BAD_CONFIG.into()) };
+        let real = if *hidden { self.secrets.get(&secret_url(id))?.ok_or(ERR_BAD_CONFIG)? } else { url.clone() };
+        let endpoint = http::check_url(&real)?;
         let challenge = self.state.lock().unwrap().live.get(id).and_then(|l| l.challenge.clone());
-        let tokens = oauth::login(&http::client()?, &endpoint, challenge.as_deref(), client_id.as_deref(), open).await?;
+        let secret = self.secrets.get(&secret_client(id))?;
+        let tokens = oauth::login(&http::client()?, &endpoint, challenge.as_deref(), client_id.as_deref(), secret.as_deref(), scope.as_deref(), open).await?;
         self.secrets.set(&secret_oauth(id), &serde_json::to_string(&tokens).map_err(|e| e.to_string())?)?;
         self.connect(id).await
     }

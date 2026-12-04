@@ -4,6 +4,7 @@ import { ConnectionBanner, EditNotice } from './Connections'
 import { chooseIntegrate, openMemory, openSettings, pickFirstSeat, reportReady, useApp } from '../app/client'
 import type { Conversation } from '../app/types'
 import { AutoIntegrateNotice, InterruptedNotice, WatchNotice } from './Agents'
+import { AwayNotice } from './Away'
 import { BrowserSendBar } from './Browser'
 import { Composer } from './Composer'
 import { ControlPanel } from './ControlPanel'
@@ -61,6 +62,7 @@ export function App() {
         {loaded && <InterruptedNotice />}
         {loaded && <AutoIntegrateNotice />}
         {loaded && <WatchNotice />}
+        {loaded && <AwayNotice />}
         {!loaded ? (
           <p className="muted pad">{t.common.loading}</p>
         ) : conv ? (

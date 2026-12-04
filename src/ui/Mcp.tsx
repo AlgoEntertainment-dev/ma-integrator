@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { t } from '../i18n'
-import { addMcpServer, canManageMcp, connectMcp, loginMcp, logoutMcp, pickMcpFolder, removeMcpServer, setMcpEnabled, setMcpReadOnly, setMcpTool, updateSettings, useApp } from '../app/client'
+import { addMcpServer, canManageMcp, connectMcp, loginMcp, logoutMcp, openExternal, pickMcpFolder, removeMcpServer, setMcpEnabled, setMcpReadOnly, setMcpTool, updateSettings, useApp } from '../app/client'
 import { MCP_PRESETS, type McpPreset, type McpServerView, type NewMcpServer } from '../app/mcp'
 import { mcpGroup, toolKey } from '../app/tools'
 import { fmtError } from './format'
@@ -19,11 +19,13 @@ type Draft = {
   auth: 'none' | 'token' | 'oauth'
   token: string
   clientId: string
+  /** 0.6.65：OAuth のクライアントの秘密（自分で作ったクライアントのとき） */
+  clientSecret: string
   /** 見本から選んだとき：その見本（説明を出す・SQL を読むだけにする・入れるまで足せない鍵） */
   preset?: McpPreset
 }
 
-const EMPTY: Draft = { name: '', kind: 'stdio', command: '', args: '', env: '', url: '', auth: 'none', token: '', clientId: '' }
+const EMPTY: Draft = { name: '', kind: 'stdio', command: '', args: '', env: '', url: '', auth: 'none', token: '', clientId: '', clientSecret: '' }
 
 /** 見本が要る値（鍵・接続文字列）が、全部入っているか */
 export const presetEnvReady = (preset: McpPreset | undefined, envText: string): boolean => {
@@ -56,10 +58,15 @@ export function parseEnv(text: string): Record<string, string> {
 export function toServer(draft: Draft): NewMcpServer {
   const readOnly = draft.preset?.server.sqlReadOnly ? { sqlReadOnly: true } : {}
   if (draft.kind === 'http') {
+    // 見本で決めた範囲と、「URL が鍵」の印は、見本から写す（人が書き換える欄は、出さない）
+    const fixed = draft.preset?.server.transport
+    const extra = fixed?.kind === 'http' ? { ...(fixed.scope ? { scope: fixed.scope } : {}), ...(fixed.secretUrl ? { secretUrl: true } : {}) } : {}
+    const clientId = draft.auth === 'oauth' ? draft.clientId.trim() : ''
     return {
       name: draft.name.trim(),
-      transport: { kind: 'http', url: draft.url.trim(), auth: draft.auth, ...(draft.auth === 'oauth' && draft.clientId.trim() ? { clientId: draft.clientId.trim() } : {}) },
+      transport: { kind: 'http', url: draft.url.trim(), auth: draft.auth, ...(clientId ? { clientId } : {}), ...extra },
       ...(draft.auth === 'token' && draft.token.trim() ? { token: draft.token.trim() } : {}),
+      ...(clientId && draft.clientSecret.trim() ? { clientSecret: draft.clientSecret.trim() } : {}),
       ...readOnly,
     }
   }
@@ -95,6 +102,34 @@ export function McpSettings() {
     }
   }
 
+  /** 0.6.65：足して、OAuth なら、続けてブラウザでログインする。返すのは「足せたか」（ログインに失敗しても、足したものは残る。一覧の「ログインする」でやり直す） */
+  const addAndLogin = async (server: NewMcpServer): Promise<boolean> => {
+    let added = false
+    await act(async () => {
+      const before = new Set(servers.map((s) => s.id))
+      const after = await addMcpServer(server)
+      added = true
+      const fresh = after.find((s) => !before.has(s.id))
+      if (fresh && server.transport.kind === 'http' && server.transport.auth === 'oauth') await loginMcp(fresh.id)
+    })
+    return added
+  }
+
+  /** 0.6.65：「サービスにつなぐ」のボタン。すでに足してあれば、そのサーバーでログインし直す */
+  const useConnector = async (preset: McpPreset): Promise<void> => {
+    const transport = preset.server.transport
+    const existing = transport.kind === 'http' && transport.url ? servers.find((s) => s.kind === 'http' && s.target === transport.url) : undefined
+    if (existing) {
+      if (existing.auth === 'oauth' && existing.status !== 'ready') await act(() => loginMcp(existing.id))
+      return
+    }
+    if (preset.connector === 'login') {
+      await addAndLogin(preset.server)
+      return
+    }
+    setDraft(presetDraft(preset))
+  }
+
   const usePreset = async (preset: McpPreset): Promise<void> => {
     const base = presetDraft(preset)
     if (preset.needsFolder) {
@@ -122,13 +157,22 @@ export function McpSettings() {
             onChange={setDraft}
             onCancel={() => setDraft(null)}
             onAdd={async () => {
-              if (await act(() => addMcpServer(toServer(draft)))) setDraft(null)
+              if (await addAndLogin(toServer(draft))) setDraft(null)
             }}
           />
         ) : (
-          <div className="mcp-add">
+          <>
+            <div className="mcp-add">
+              <span className="small muted">{t.mcp.connectFrom}</span>
+              {MCP_PRESETS.filter((preset) => preset.connector).map((preset) => (
+                <button key={preset.id} type="button" disabled={busy} title={t.mcp.presetDetails[preset.label]?.can} onClick={() => void useConnector(preset)}>
+                  ＋ {t.mcp.presets[preset.label]}
+                </button>
+              ))}
+            </div>
+            <div className="mcp-add">
             <span className="small muted">{t.mcp.addFrom}</span>
-            {MCP_PRESETS.map((preset) => (
+            {MCP_PRESETS.filter((preset) => !preset.connector).map((preset) => (
               <button key={preset.id} type="button" disabled={busy} title={t.mcp.presetHints[preset.label] ?? t.mcp.presetDetails[preset.label]?.can} onClick={() => void usePreset(preset)}>
                 ＋ {t.mcp.presets[preset.label]}
               </button>
@@ -136,7 +180,8 @@ export function McpSettings() {
             <button type="button" disabled={busy} onClick={() => setDraft(EMPTY)}>
               ＋ {t.mcp.addCustom}
             </button>
-          </div>
+            </div>
+          </>
         )
       ) : (
         <p className="small muted">{t.mcp.pcOnly}</p>
@@ -249,10 +294,12 @@ function ServerRow({ server, editable, busy, act }: { server: McpServerView; edi
 
 function ServerForm({ draft, busy, onChange, onCancel, onAdd }: { draft: Draft; busy: boolean; onChange: (d: Draft) => void; onCancel: () => void; onAdd: () => void }) {
   const set = (patch: Partial<Draft>): void => onChange({ ...draft, ...patch })
+  const connector = draft.preset?.connector
   const ready =
     draft.name.trim() !== '' &&
     presetEnvReady(draft.preset, draft.env) &&
-    (draft.kind === 'stdio' ? draft.command.trim() !== '' : draft.url.trim() !== '' && (draft.auth !== 'token' || draft.token.trim() !== ''))
+    (draft.kind === 'stdio' ? draft.command.trim() !== '' : draft.url.trim() !== '' && (draft.auth !== 'token' || draft.token.trim() !== '')) &&
+    (connector !== 'client' || (draft.clientId.trim() !== '' && draft.clientSecret.trim() !== ''))
   const details = draft.preset ? t.mcp.presetDetails[draft.preset.label] : undefined
   return (
     <div className="mcp-form">
@@ -263,6 +310,17 @@ function ServerForm({ draft, busy, onChange, onCancel, onAdd }: { draft: Draft; 
           <li>{t.mcp.detailData}{t.common.colon}{details.data}</li>
         </ul>
       )}
+      {draft.preset?.guides && (
+        <div className="mcp-add">
+          <span className="small muted">{t.mcp.guidesLabel}</span>
+          {draft.preset.guides.map((guide) => (
+            <button key={guide.url} type="button" onClick={() => openExternal(guide.url)}>
+              {t.mcp.guides[guide.label]} ↗
+            </button>
+          ))}
+        </div>
+      )}
+      {connector ? <ConnectorFields draft={draft} set={set} /> : <>
       {draft.preset?.needsEnv && !presetEnvReady(draft.preset, draft.env) && <div className="small warning">{t.mcp.needsEnv(draft.preset.needsEnv.join(t.common.comma))}</div>}
       <label className="key-row">
         <span>{t.mcp.form.name}</span>
@@ -326,17 +384,57 @@ function ServerForm({ draft, busy, onChange, onCancel, onAdd }: { draft: Draft; 
               <span className="small muted">{t.mcp.form.clientIdHint}</span>
             </label>
           )}
+          {draft.auth === 'oauth' && draft.clientId.trim() !== '' && (
+            <label className="key-row">
+              <span>{t.mcp.form.clientSecret}</span>
+              <input type="password" autoComplete="off" value={draft.clientSecret} onChange={(e) => set({ clientSecret: e.target.value })} />
+              <span className="small muted">{t.mcp.form.clientSecretHint}</span>
+            </label>
+          )}
           <div className="small muted">{t.mcp.form.httpNote}</div>
         </>
       )}
+      </>}
       <div className="approval-actions">
         <button type="button" className="primary" disabled={busy || !ready} onClick={onAdd}>
-          {busy ? t.mcp.form.adding : t.mcp.form.add}
+          {busy ? t.mcp.form.adding : draft.auth === 'oauth' && draft.kind === 'http' ? t.mcp.form.addLogin : t.mcp.form.add}
         </button>
         <button type="button" disabled={busy} onClick={onCancel}>
           {t.common.cancel}
         </button>
       </div>
     </div>
+  )
+}
+
+/** 0.6.65：「サービスにつなぐ」の欄（宛先とログインの方式は、見本で決まっている。人が入れるのは、名前・クライアント・鍵を含む URL だけ） */
+function ConnectorFields({ draft, set }: { draft: Draft; set: (patch: Partial<Draft>) => void }) {
+  return (
+    <>
+      <label className="key-row">
+        <span>{t.mcp.form.name}</span>
+        <input value={draft.name} onChange={(e) => set({ name: e.target.value })} />
+      </label>
+      {draft.preset?.connector === 'secretUrl' && (
+        <label className="key-row">
+          <span>{t.mcp.form.secretUrl}</span>
+          <input type="password" autoComplete="off" value={draft.url} placeholder="https://…" onChange={(e) => set({ url: e.target.value })} />
+          <span className="small muted">{t.mcp.form.secretUrlHint}</span>
+        </label>
+      )}
+      {draft.preset?.connector === 'client' && (
+        <>
+          <label className="key-row">
+            <span>{t.mcp.form.googleClientId}</span>
+            <input value={draft.clientId} autoComplete="off" onChange={(e) => set({ clientId: e.target.value })} />
+          </label>
+          <label className="key-row">
+            <span>{t.mcp.form.clientSecret}</span>
+            <input type="password" autoComplete="off" value={draft.clientSecret} onChange={(e) => set({ clientSecret: e.target.value })} />
+            <span className="small muted">{t.mcp.form.clientSecretHint}</span>
+          </label>
+        </>
+      )}
+    </>
   )
 }

@@ -57,6 +57,8 @@ pub mod terminal;
 #[doc(hidden)]
 pub mod testdir;
 pub mod tripo;
+/// 0.6.65：ログインの情報の保管と、メールのワンタイムのコード
+pub mod vault;
 pub mod workspace;
 pub mod wsconfig;
 pub mod wsecrets;

@@ -7,11 +7,21 @@
 - 安全にかかわる部分（中継の宛先の許可リスト、キーの扱い、エージェントの起動と隔離、作業場所、子プロセスの止め方）は、デスクトップ版と同じ部品です。
 - 画面（PC・スマホ）とのあいだは、組み合わせた端末だけが、暗号化された通り道でつなげます。
 
+## 0. かんたんな流れ（PC を閉じても動かす・スマホから使う）
+
+1. 自分の Linux のマシン（VPS・自宅の PC・Raspberry Pi など。x86_64 か arm64）を用意します。
+2. [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) から `multiaichat-server-linux-<x86_64|arm64>.tar.gz` を落として、展開します（ハッシュは、同じ名前の `.sha256`）。
+3. 下の 2〜4 のとおりに、設定ファイルを書いて、起動します。エージェント（Claude Code・Codex CLI など）を使うなら、そのマシンに入れて、そのマシンでログインします。
+4. PC のアプリの左下の「⇄ つなぎ先」から、そのサーバーを足します（下の 5 か 5-2）。つないでいる間は、エンジンがサーバーで動くので、**PC を閉じても、作業も決まった時間の実行も続きます。**
+5. 外（家の外・スマホ）からつなぐときは、サーバーの入口をインターネットにさらさず、**Tailscale などの VPN** の中でつなぐのがおすすめです。`[listen]` の `address` を VPN の宛先にして `public = true`、`advertise` に VPN の宛先を書きます。運営の中継は、今は置いていません。
+
+> スマホのアプリは、まだ配っていません（Android は、配るための署名の鍵の準備が要ります。下の「確かめていないこと」も見てください）。
+
 ## 1. 用意するもの
 
 | もの | 取り方 |
 |---|---|
-| 実行ファイル（Linux。x86_64・arm64） | 配布元の `server/<版>/`、または GitHub Actions の `server` の Artifacts |
+| 実行ファイル（Linux。x86_64・arm64） | 公開のリポジトリの [Releases](https://github.com/AlgoEntertainment-dev/ma-integrator/releases/latest) の `multiaichat-server-linux-<arch>.tar.gz`（0.8.45 から。公開の CI の `build-server` が作る）。非公開のリポジトリでは、GitHub Actions の `server` の Artifacts |
 | Docker のイメージ | `ghcr.io/algoentertainment-dev/multi-ai-chat/server:<版>` |
 | 設定ファイル | 同梱の `server.example.toml` を写して、書き換える |
 

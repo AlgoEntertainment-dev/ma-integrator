@@ -48,9 +48,20 @@ export interface NewMcpServer {
   name: string
   transport:
     | { kind: 'stdio'; command: string; args: string[]; cwd?: string | null }
-    | { kind: 'http'; url: string; auth: 'none' | 'token' | 'oauth'; clientId?: string | null }
+    | {
+        kind: 'http'
+        url: string
+        auth: 'none' | 'token' | 'oauth'
+        clientId?: string | null
+        /** 0.6.65：OAuth で求める範囲（見本で決める。無ければ、サーバーが勧める範囲） */
+        scope?: string | null
+        /** 0.6.65：URL そのものが鍵（Zoho MCP）。本当の URL は OS の安全な保存場所に入れ、画面には場所だけを出す */
+        secretUrl?: boolean
+      }
   env?: Record<string, string>
   token?: string
+  /** 0.6.65：OAuth のクライアントの秘密（人が自分で作ったクライアント。Google など）。Rust が OS の安全な保存場所に入れる */
+  clientSecret?: string
   /** SQL を読むだけにする（DB の見本は、いつも true） */
   sqlReadOnly?: boolean
 }
@@ -197,7 +208,37 @@ export interface McpPreset {
   needsEnv?: string[]
   /** 入れなくても使えるトークン（入れると、回数の上限が増える）。http のサーバーだけ */
   optionalToken?: boolean
+  /**
+   * 0.6.65：「サービスにつなぐ」のボタン。
+   * login：足して、すぐにブラウザでログインする（サービスが自動の登録を受け付ける）。
+   * client：自分で作った OAuth のクライアント（番号と秘密）を入れてから、ログインする（Google）。
+   * secretUrl：サービスの管理画面で作った URL（鍵を含む）を入れる（Zoho MCP）
+   */
+  connector?: 'login' | 'client' | 'secretUrl'
+  /** 手引き・管理画面のページ（t.mcp.guides の鍵）。開けるのは providers/mcp-pages.json にあるものだけ */
+  guides?: { label: string; url: string }[]
 }
+
+/** 0.6.65：Google の MCP は、サーバーが全部の範囲（メールを送る・消すも）を勧めるので、見本では「読むだけ」に絞る */
+export const GMAIL_READ_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
+export const CALENDAR_READ_SCOPE = [
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
+  'https://www.googleapis.com/auth/calendar.events.freebusy',
+].join(' ')
+const GOOGLE_GUIDES = [
+  { label: 'googleGuide', url: 'https://developers.google.com/workspace/guides/configure-mcp-servers' },
+  { label: 'googleCredentials', url: 'https://console.cloud.google.com/apis/credentials' },
+]
+const ZOHO_GUIDES = [
+  { label: 'zohoJp', url: 'https://mcp.zoho.jp/' },
+  { label: 'zohoCom', url: 'https://mcp.zoho.com/' },
+  { label: 'zohoEu', url: 'https://mcp.zoho.eu/' },
+  { label: 'zohoIn', url: 'https://mcp.zoho.in/' },
+  { label: 'zohoAu', url: 'https://mcp.zoho.com.au/' },
+  { label: 'zohoCa', url: 'https://mcp.zohocloud.ca/' },
+  { label: 'zohoSa', url: 'https://mcp.zoho.sa/' },
+]
 
 const npx = (pkg: string, ...args: string[]): NewMcpServer['transport'] => ({ kind: 'stdio', command: 'npx', args: ['-y', pkg, ...args] })
 
@@ -206,6 +247,29 @@ export const BLENDER_MCP_REPO = 'https://projects.blender.org/lab/blender_mcp.gi
 export const BLENDER_MCP_COMMIT = 'dbbf836ad4b1025f14a2b3b504c43903f39e0b04'
 
 export const MCP_PRESETS: McpPreset[] = [
+  // 0.6.65：サービスにつなぐ（ボタン）。Google は、自分で作った OAuth のクライアントが要る（Google の MCP は、自動の登録を受け付けない）。
+  // 宛先は /mcp/v1self（このアプリは、サーバーからの問いかけの欄＝form elicitation に答えないので、それが要る道具を出さないほう）
+  {
+    id: 'gmail',
+    label: 'gmail',
+    connector: 'client',
+    guides: GOOGLE_GUIDES,
+    server: { name: 'Gmail', transport: { kind: 'http', url: 'https://gmailmcp.googleapis.com/mcp/v1self', auth: 'oauth', scope: GMAIL_READ_SCOPE } },
+  },
+  {
+    id: 'googleCalendar',
+    label: 'googleCalendar',
+    connector: 'client',
+    guides: GOOGLE_GUIDES,
+    server: { name: 'Google Calendar', transport: { kind: 'http', url: 'https://calendarmcp.googleapis.com/mcp/v1self', auth: 'oauth', scope: CALENDAR_READ_SCOPE } },
+  },
+  // Zoho MCP：管理画面で作ったサーバーの URL に、鍵が入っている（その URL がパスワードの代わり）
+  { id: 'zoho', label: 'zoho', connector: 'secretUrl', guides: ZOHO_GUIDES, server: { name: 'Zoho', transport: { kind: 'http', url: '', auth: 'none', secretUrl: true } } },
+  // 自動の登録（動的なクライアント登録）を受け付けるサービス：押すだけで、ブラウザのログインに進む（2026-12-04 に、説明のページで確かめた）
+  { id: 'notion', label: 'notion', connector: 'login', server: { name: 'Notion', transport: { kind: 'http', url: 'https://mcp.notion.com/mcp', auth: 'oauth' } } },
+  { id: 'linear', label: 'linear', connector: 'login', server: { name: 'Linear', transport: { kind: 'http', url: 'https://mcp.linear.app/mcp', auth: 'oauth' } } },
+  { id: 'atlassian', label: 'atlassian', connector: 'login', server: { name: 'Atlassian', transport: { kind: 'http', url: 'https://mcp.atlassian.com/v1/mcp', auth: 'oauth' } } },
+  { id: 'sentry', label: 'sentry', connector: 'login', server: { name: 'Sentry', transport: { kind: 'http', url: 'https://mcp.sentry.dev/mcp', auth: 'oauth' } } },
   { id: 'filesystem', label: 'filesystem', needsFolder: true, server: { name: 'ファイル', transport: npx('@modelcontextprotocol/server-filesystem@2.3.0') } },
   // 0.6.25：GitHub のログインの受け口は、アプリの自動の登録（動的なクライアント登録）を受け付けないので、ログインのボタンでは、つなげない。
   // 持ち主が GitHub で作ったトークンを入れる形にする（ISSUES 371 の本物の試しで分かった）

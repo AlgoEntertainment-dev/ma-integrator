@@ -584,7 +584,7 @@ impl Relay {
                         self.record_as(token, crate::browser::SERVER_NAME, false, tool, false, true, json!({ "server": crate::browser::SERVER_NAME, "tool": tool, "refused": "not_allowed" }));
                         return fail(-32602, "this tool is not allowed for this task");
                     };
-                    if !crate::browser::TOOLS.contains(&tool) {
+                    if !crate::browser::TOOLS.contains(&tool) && !crate::browser::VAULT_TOOLS.contains(&tool) {
                         return fail(-32602, "unknown tool");
                     }
                     let started = Instant::now();

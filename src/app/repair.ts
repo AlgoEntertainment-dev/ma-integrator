@@ -7,6 +7,7 @@ import type { Entry, EntryKind, EntryStatus, ModeConfig, Seat, Usage } from '../
 import type { Conversation, RunRecord } from './types'
 import { normalizeConvLimits } from './limits'
 import { normalizeSchedule } from './schedule'
+import { normalizeWatch } from './watch'
 import { QUEUE_MAX } from './queue'
 
 type Obj = Record<string, unknown>
@@ -185,6 +186,11 @@ export function repairConversation(raw: unknown, defaultBudgetUsd: number): Conv
     const schedule = normalizeSchedule(c.schedule)
     if (schedule) c.schedule = schedule
     else delete c.schedule
+  }
+  if ('watch' in c) {
+    const watch = normalizeWatch(c.watch)
+    if (watch) c.watch = watch
+    else delete c.watch
   }
   if (isObj(c.workspace) && typeof c.workspace.path !== 'string') delete c.workspace
   // 0.6.42：一覧での置き場所（形が違えば外す）

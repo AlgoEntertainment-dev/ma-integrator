@@ -42,6 +42,7 @@ import type { AgentCommandResult, AgentRunResult, AttachmentRef, CliChatOutcome,
 import type { McpAdminApi, McpPlatform, McpServerView } from '../app/mcp'
 import type { CoreCommand, CoreEvent } from '../app/protocol'
 import type { Conversation } from '../app/types'
+import type { MailItem } from '../app/watch'
 import { BUNDLED_CATALOG } from '../catalog'
 import { createProvider, providerMeta } from '../providers'
 import { readCustomProviders } from '../providers/custom'
@@ -510,6 +511,8 @@ export const tauriCorePlatform: CorePlatform = {
     release: (id) => invoke<void>('power_release', { id }),
   },
   mcp: tauriMcp,
+  // 0.6.65：出来事で動かす（保管した受け箱。パスワードは Rust の中だけ）
+  mail: { list: (mailboxId, sender, since, skip) => invoke<MailItem[]>('vault_watch_mail', { mailboxId, sender, since, skip }) },
   // 0.6.40：ほかの AI から操作する MCP の道具への答え（受け口は Rust 側）
   control: { answer: (reqId, content, isError) => invoke<void>('control_answer', { reqId, content, isError }) },
   // 画像の生成：通信は、中継（キーは、Rust 側が付ける）。作った画像は、その会話の添付の置き場所に保存する

@@ -333,7 +333,7 @@ pub(super) struct Sends {
     /// 0.6.3（B）：答えが出た問い（印 → once・site・denied・timeout・closed）。道具の中で答えを待つときに見る
     pub(super) answered: HashMap<String, &'static str>,
     /// 0.6.12（ISSUES 323）：タブごとの、AI の最後の操作（時刻と、人に見せる名前）
-    acts: HashMap<String, (Instant, String)>,
+    pub(super) acts: HashMap<String, (Instant, String)>,
     /// 0.6.12：(実行, 作業)：人が「この作業の間、裏の送信は聞かずに止める」を選んだ
     quiet: HashSet<(String, String)>,
     /// 0.6.13：(実行, 作業) → 行き先のサイト → (聞かずに通した数, 黙って止めた数)
@@ -522,6 +522,12 @@ impl BrowserHub {
             _ => String::new(),
         };
         if let Some(reason) = sensitive_send(method, &http_url, &page_url, &cause, summary) {
+            // 0.6.65：アプリが保管したログインやコードを入れて送った直後の、そのサイトへのログインの送信は、聞かない（お金・共有・削除は聞く）
+            if reason == "account" && self.vault_pass(tab, &site) {
+                self.record(&task_id, &site, method, kind, "vault");
+                self.tally(&run_id, &task_id, &site, false);
+                return SendGate::Pass;
+            }
             return SendGate::Ask { run_id, task_id, site, reason };
         }
         // 計画で承認した「開くサイト」のページか。人が開くのを許しただけのサイト（計画に無かったもの）は、開くことの同意で、送ることの同意ではないので、今までどおり聞く。
@@ -529,7 +535,7 @@ impl BrowserHub {
         let planned = grant
             .as_ref()
             .is_some_and(|g| g.origin.is_none() && g.reach == super::BrowserReach::External && g.sites.as_ref().is_some_and(|sites| !page_site.is_empty() && super::site_listed(sites, &page_site)));
-        if planned {
+        if planned || self.vault_pass(tab, &site) {
             self.tally(&run_id, &task_id, &site, false);
             return SendGate::Pass;
         }

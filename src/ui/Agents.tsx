@@ -59,6 +59,7 @@ import { netPolicyOf, type AgentInfo, type NetPolicy, type SharedView, type Tool
 import { changedAgentConfig, integrableTasks, interruptedConversations, runLargeFiles, runsInWsl } from '../app/selectors'
 import { manualCliSeatOn, manualCliSeatPatch, type AutoStop, type Conversation, type ManualCliKind, type RunRecord } from '../app/types'
 import { autoIntegrateOn, autoNotices } from '../app/autoIntegrate'
+import { SMALL_PLAN_MAX_TASKS } from '../app/autoApprove'
 import { watchNotices } from '../app/limits'
 import { LimitInput } from './LimitInput'
 import { cliInstallPage } from '../providers'
@@ -258,6 +259,7 @@ export function AgentSettings({ discovery }: { discovery: AgentDiscovery }) {
           <p className="small muted">{t.agents.limitsHint}</p>
           {editable && <KeepAwakeSetting />}
           {editable && <AutoIntegrateSetting />}
+          {editable && <AutoApproveSmallSetting />}
           {editable && <LargeLimitSetting />}
           {editable && <PlaySettings />}
         </>
@@ -968,6 +970,20 @@ function AutoIntegrateSetting() {
         {t.agents.autoIntegrate}
       </label>
       <p className="small muted">{t.agents.autoIntegrateHint}</p>
+    </>
+  )
+}
+
+/** 0.6.65：小さな計画は、承認を待たずに始める（既定はオフ） */
+function AutoApproveSmallSetting() {
+  const on = useApp((s) => s.settings.autoApproveSmall === true)
+  return (
+    <>
+      <label className="check-row small">
+        <input type="checkbox" checked={on} onChange={(e) => updateSettings({ autoApproveSmall: e.target.checked })} />
+        {t.agents.autoApproveSmall}
+      </label>
+      <p className="small muted">{t.agents.autoApproveSmallHint(SMALL_PLAN_MAX_TASKS)}</p>
     </>
   )
 }

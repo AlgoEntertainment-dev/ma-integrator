@@ -6,6 +6,7 @@ import type { MemoryScope } from '../memory/memory'
 import type { ModeChoice, SeatPart } from './modeChoice'
 import type { LimitKey } from './limits'
 import type { ScheduleInput } from './schedule'
+import type { WatchInput } from './watch'
 import type { Conversation, KeyReadiness, ModelNews, ModelsState, Settings, TeamInfo } from './types'
 
 // 画面と実行（コア）のあいだの取り決め。
@@ -200,6 +201,12 @@ export type CoreCommandBody =
   | { type: 'schedule_set'; convId: string; schedule: ScheduleInput | null }
   // 0.6.42：予定を、今すぐ1回動かす（見送る訳があれば、見送る）
   | { type: 'schedule_run'; convId: string }
+  /** 0.6.65：出来事で動かす（null は、やめる） */
+  | { type: 'watch_set'; convId: string; watch: WatchInput | null }
+  /** 0.6.65：出来事を、いま確かめる */
+  | { type: 'watch_check'; convId: string }
+  /** 0.6.65：「留守のあいだに」のまとめで、見たことにする */
+  | { type: 'away_seen'; runs: { convId: string; runId: string }[] }
   // 0.6.42：PR の CI が失敗したら、自動で、この席に直してもらう（seatId が null ならやめる。max は 1〜3）
   | { type: 'pr_autofix'; convId: string; runId: string; seatId: string | null; max?: number }
   /** 0.6.24：作業場所のリポジトリの、開いている Issue の一覧を送ってもらう（issue_list のイベントで届く） */

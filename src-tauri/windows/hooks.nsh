@@ -166,5 +166,15 @@ Var MaicPrevDir
 !macro NSIS_HOOK_PREUNINSTALL
 !macroend
 
+; 0.6.65: "start in the background when signing in" is a value named after the product under
+; HKCU\...\Run (and the Task Manager switch under ...\StartupApproved\Run). Remove both on a real
+; uninstall only. Keep them on an update (/UPDATE), and when an installer removes the previous version
+; before installing a new one: then the uninstaller runs in place, so $EXEDIR is the install folder
+; (a normal uninstall first copies itself to a temporary folder and runs from there).
 !macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode <> 1
+  ${AndIf} $EXEDIR != $INSTDIR
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${PRODUCTNAME}"
+  ${EndIf}
 !macroend

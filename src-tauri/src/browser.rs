@@ -913,3 +913,69 @@ pub async fn browser_forget(window: WebviewWindow, app: AppHandle, state: State<
     }
     Ok(view(&state))
 }
+
+// ---- 0.6.65：保管したログインと、コードのメールの受け箱（設定の画面から） ----
+// パスワード・アプリ パスワードは、受け取って OS の安全な保存場所に入れるだけ。画面には返さない
+
+fn vault_of(state: &AppState) -> Result<Arc<maic_core::vault::Vault>, String> {
+    state.browser.vault().ok_or_else(|| "vault_unavailable".to_string())
+}
+
+#[tauri::command]
+pub async fn vault_get(window: WebviewWindow, state: State<'_, AppState>) -> Result<maic_core::vault::VaultView, String> {
+    require_main(&window)?;
+    Ok(vault_of(&state)?.view())
+}
+
+#[tauri::command]
+pub async fn vault_add_login(window: WebviewWindow, state: State<'_, AppState>, login: maic_core::vault::NewLogin) -> Result<maic_core::vault::VaultView, String> {
+    require_main(&window)?;
+    let vault = vault_of(&state)?;
+    tauri::async_runtime::spawn_blocking(move || vault.add_login(login)).await.map_err(|_| "vault_failed".to_string())?
+}
+
+#[tauri::command]
+pub async fn vault_remove_login(window: WebviewWindow, state: State<'_, AppState>, id: String) -> Result<maic_core::vault::VaultView, String> {
+    require_main(&window)?;
+    let vault = vault_of(&state)?;
+    tauri::async_runtime::spawn_blocking(move || vault.remove_login(&id)).await.map_err(|_| "vault_failed".to_string())?
+}
+
+#[tauri::command]
+pub async fn vault_add_mailbox(window: WebviewWindow, state: State<'_, AppState>, mailbox: maic_core::vault::NewMailbox) -> Result<maic_core::vault::VaultView, String> {
+    require_main(&window)?;
+    let vault = vault_of(&state)?;
+    tauri::async_runtime::spawn_blocking(move || vault.add_mailbox(mailbox)).await.map_err(|_| "vault_failed".to_string())?
+}
+
+#[tauri::command]
+pub async fn vault_remove_mailbox(window: WebviewWindow, state: State<'_, AppState>, id: String) -> Result<maic_core::vault::VaultView, String> {
+    require_main(&window)?;
+    let vault = vault_of(&state)?;
+    tauri::async_runtime::spawn_blocking(move || vault.remove_mailbox(&id)).await.map_err(|_| "vault_failed".to_string())?
+}
+
+/// 0.6.65：出来事で動かす。保管した受け箱から、決めた送り主のメールを読む（読むだけ。既読にしない。since はエポックからの秒）
+#[tauri::command]
+pub async fn vault_watch_mail(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    mailbox_id: String,
+    sender: String,
+    since: u64,
+    skip: Vec<u64>,
+) -> Result<Vec<maic_core::vault::imap::MailItem>, String> {
+    // 確かめるのは、エンジンの窓（コアが動くところ）だけ。画面の窓・ほかのページからは読めない
+    crate::require_host(&window)?;
+    let vault = vault_of(&state)?;
+    let skip: Vec<u64> = skip.into_iter().take(500).collect();
+    tauri::async_runtime::spawn_blocking(move || vault.list_mail(&mailbox_id, &sender, since, &skip)).await.map_err(|_| "vault_failed".to_string())?
+}
+
+/// 受け箱に入れるかを試す（読むだけ。受信箱のメールの数）
+#[tauri::command]
+pub async fn vault_test_mailbox(window: WebviewWindow, state: State<'_, AppState>, id: String) -> Result<u32, String> {
+    require_main(&window)?;
+    let vault = vault_of(&state)?;
+    tauri::async_runtime::spawn_blocking(move || vault.test_mailbox(&id)).await.map_err(|_| "vault_failed".to_string())?
+}

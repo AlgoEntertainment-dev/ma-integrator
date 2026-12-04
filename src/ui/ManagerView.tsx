@@ -866,7 +866,7 @@ function Board({ conv, run, convId, deciding, plan, board, seats, entries, revie
   return (
     <div className="board">
       <h3>{t.board.title}</h3>
-      {run.autoApproved && <p className="small muted">{t.board.autoApproved}</p>}
+      {run.autoApproved && <p className="small muted">{run.autoApprove ? t.board.autoApproved : t.board.autoApprovedSmall}</p>}
       <PlanGraphView plan={plan} board={board} seats={seats} />
       <InterruptedBanner conv={conv} run={run} />
       {board.some((s) => s.checkpoint === 'waiting') && (
@@ -899,6 +899,7 @@ function Board({ conv, run, convId, deciding, plan, board, seats, entries, revie
                 {task.checkpoint && <span className="tag checkpoint">{t.board.checkpointBadge}</span>}
               </header>
               {task.fix && <div className="small fix-label">{t.board.fix[task.fix.kind](task.fix.task ?? '')}</div>}
+              {task.added && <div className="small fix-label">{t.board.added}</div>}
               <div className="small muted">
                 {t.board.counts(state.attempts, state.rejects)}
                 {state.humanRejects ? ` ${t.board.humanRejects(state.humanRejects)}` : ''}
