@@ -6,6 +6,12 @@ license.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+# 0.8.45：Linux の Secret Service（dbus を使う）は、デスクトップ版だけで使う。
+# サーバー版は OS の保存領域を使わない（キーは環境変数かファイル）ので、外して作る（dbus の部品が要らなくなる）
+[features]
+default = ["os-keychain"]
+os-keychain = ["keyring/sync-secret-service"]
+
 [build-dependencies]
 serde_json = "1"
 
@@ -19,8 +25,8 @@ tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
 tokio-util = "0.7"
 # 設定ファイル（カタログ）の署名の検証
 base64 = "0.22"
-# APIキーの保存先：macOS はキーチェーン、Windows は資格情報マネージャー、Linux は Secret Service
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+# APIキーの保存先：macOS はキーチェーン、Windows は資格情報マネージャー、Linux は Secret Service（下の os-keychain）
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
 maic-link = { path = "../link" }
 # チームの記録（足すだけの記録）の、行のつながりを確かめるためのハッシュ
 sha2 = "0.10.9"

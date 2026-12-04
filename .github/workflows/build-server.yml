@@ -54,7 +54,8 @@ jobs:
       # エンジン（TypeScript）を1つのファイルにまとめる。実行ファイルの中に、埋め込まれる
       - run: npm run build:engine
       # 共通の部品・つなぎ方・サーバー版のテスト（デスクトップ版は、ここでは作らない）
-      - run: cargo test -p maic-core -p maic-link -p maic-server
+      # OS の保存領域（Linux では dbus）を外して試す。サーバー版は、それを使わない
+      - run: cargo test -p maic-core -p maic-link -p maic-server --no-default-features
       - run: cargo build --release -p maic-server
       - name: 配るファイルを、まとめる
         run: |

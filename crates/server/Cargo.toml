@@ -12,7 +12,8 @@ path = "src/main.rs"
 
 [dependencies]
 # 安全にかかわる共通の部品（中継・キー・エージェント・作業場所・つなぎ方）。デスクトップ版と同じもの
-maic-core = { path = "../core" }
+# OS の保存領域（Linux では dbus）は使わない
+maic-core = { path = "../core", default-features = false }
 # エンジン（TypeScript をまとめたもの）を動かす、小さな JS エンジン（QuickJS）。
 # この中の JS は、ファイルにも通信にも触れられない。外に出られるのは、Rust が渡した関数を通るときだけ
 rquickjs = "0.14"
