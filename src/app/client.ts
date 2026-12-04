@@ -615,8 +615,10 @@ export const wsPlaySecretsOk = (convId: string): void => dispatch({ type: 'ws_pl
 export const keepRun = (convId: string, runId: string): void => dispatch({ type: 'agent_keep', convId, runId })
 export const discardRun = (convId: string, runId: string): void => dispatch({ type: 'agent_discard', convId, runId })
 /** 0.6.24：決まった時間に動かす（null は、やめる） */
-export const setSchedule = (convId: string, schedule: ScheduleInput | null): void => dispatch({ type: 'schedule_set', convId, schedule })
-export const runScheduleNow = (convId: string): void => dispatch({ type: 'schedule_run', convId })
+// 0.8.46：scheduleId が無ければ、新しい予定を足す
+export const setSchedule = (convId: string, scheduleId: string | undefined, schedule: ScheduleInput | null): void =>
+  dispatch(scheduleId ? { type: 'schedule_set', convId, scheduleId, schedule } : { type: 'schedule_set', convId, add: true, schedule })
+export const runScheduleNow = (convId: string, scheduleId: string): void => dispatch({ type: 'schedule_run', convId, scheduleId })
 export const setWatch = (convId: string, watch: WatchInput | null): void => dispatch({ type: 'watch_set', convId, watch })
 export const checkWatchNow = (convId: string): void => dispatch({ type: 'watch_check', convId })
 export const markAwaySeen = (runs: { convId: string; runId: string }[]): void => dispatch({ type: 'away_seen', runs })

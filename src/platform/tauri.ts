@@ -512,7 +512,7 @@ export const tauriCorePlatform: CorePlatform = {
   },
   mcp: tauriMcp,
   // 0.6.65：出来事で動かす（保管した受け箱。パスワードは Rust の中だけ）
-  mail: { list: (mailboxId, sender, since, skip) => invoke<MailItem[]>('vault_watch_mail', { mailboxId, sender, since, skip }) },
+  mail: { list: (mailboxId, sender, since, skip, limit) => invoke<MailItem[]>('vault_watch_mail', { mailboxId, sender, since, skip, limit: limit ?? null }) },
   // 0.6.40：ほかの AI から操作する MCP の道具への答え（受け口は Rust 側）
   control: { answer: (reqId, content, isError) => invoke<void>('control_answer', { reqId, content, isError }) },
   // 画像の生成：通信は、中継（キーは、Rust 側が付ける）。作った画像は、その会話の添付の置き場所に保存する

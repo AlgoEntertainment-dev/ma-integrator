@@ -5,6 +5,7 @@ import { WATCH_KINDS, WATCH_TEXT_MAX, watchProblem, type WatchKind } from '../ap
 import { resolveMode } from '../engine'
 import type { Conversation } from '../app/types'
 import { getVault, vaultAvailable, type VaultMailbox } from '../platform/vault'
+import { More } from './More'
 
 // 0.6.65：出来事で動かす（「自動で動かす」の画面の、2つ目のタブ）。決まった送り主のメール・新しい Issue・CI の失敗。
 // アプリが 5 分ごとに確かめ、新しい出来事があれば、決めた依頼に、その中身を添えて送る
@@ -13,6 +14,18 @@ const pad = (n: number): string => String(n).padStart(2, '0')
 const whenText = (ms: number): string => {
   const d = new Date(ms)
   return t.schedule.when(d.getMonth() + 1, d.getDate(), t.schedule.days[d.getDay()], `${pad(d.getHours())}:${pad(d.getMinutes())}`)
+}
+
+/** 0.8.46：「保管したログイン」の受け箱（読めないときは空。読むまでは null） */
+export function useMailboxes(): VaultMailbox[] | null {
+  const [mailboxes, setMailboxes] = useState<VaultMailbox[] | null>(null)
+  useEffect(() => {
+    if (!vaultAvailable()) return setMailboxes([])
+    getVault()
+      .then((v) => setMailboxes(v.mailboxes))
+      .catch(() => setMailboxes([]))
+  }, [])
+  return mailboxes
 }
 
 export function WatchPanel({ conv, onClose }: { conv: Conversation; onClose: () => void }) {
@@ -29,15 +42,9 @@ export function WatchPanel({ conv, onClose }: { conv: Conversation; onClose: () 
   const [text, setText] = useState(w?.text ?? '')
   const [target, setTarget] = useState<'here' | 'new'>(w?.target ?? 'here')
   const [autoApprove, setAutoApprove] = useState(w?.autoApprove === true)
-  const [mailboxes, setMailboxes] = useState<VaultMailbox[] | null>(null)
+  const mailboxes = useMailboxes()
   const planned = resolveMode(conv.mode, conv.seats.length) === 'manager' || w?.autoApprove === true
 
-  useEffect(() => {
-    if (!vaultAvailable()) return setMailboxes([])
-    getVault()
-      .then((v) => setMailboxes(v.mailboxes))
-      .catch(() => setMailboxes([]))
-  }, [])
   // 受け箱が1つだけなら、それを選んでおく
   useEffect(() => {
     if (!mailboxId && mailboxes?.length === 1) setMailboxId(mailboxes[0].id)
@@ -62,11 +69,13 @@ export function WatchPanel({ conv, onClose }: { conv: Conversation; onClose: () 
   return (
     <>
       <p className="small">{g.intro}</p>
-      <ul className="small schedule-notes">
-        {g.notes.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
+      <More summary={t.schedule.notesTitle}>
+        <ul className="schedule-notes">
+          {g.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      </More>
       <label className="small">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> {g.enabled}
       </label>
@@ -78,6 +87,7 @@ export function WatchPanel({ conv, onClose }: { conv: Conversation; onClose: () 
           </label>
         ))}
       </div>
+      <More summary={g.kindsTitle}>{g.kindsNote}</More>
       {kind === 'mail' && (
         <>
           {mailboxes && mailboxes.length === 0 ? (

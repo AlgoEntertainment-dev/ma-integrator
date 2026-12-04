@@ -2391,7 +2391,7 @@ dependencies = [
 
 [[package]]
 name = "maic-core"
-version = "0.8.45"
+version = "0.8.46"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -2416,7 +2416,7 @@ dependencies = [
 
 [[package]]
 name = "maic-link"
-version = "0.8.45"
+version = "0.8.46"
 dependencies = [
  "base64 0.23.1",
  "futures-util",
@@ -2432,7 +2432,7 @@ dependencies = [
 
 [[package]]
 name = "maic-mobile"
-version = "0.8.45"
+version = "0.8.46"
 dependencies = [
  "maic-link",
  "serde",
@@ -2446,7 +2446,7 @@ dependencies = [
 
 [[package]]
 name = "maic-server"
-version = "0.8.45"
+version = "0.8.46"
 dependencies = [
  "getrandom 0.3.4",
  "maic-core",
@@ -2561,7 +2561,7 @@ dependencies = [
 
 [[package]]
 name = "multi-ai-chat"
-version = "0.8.45"
+version = "0.8.46"
 dependencies = [
  "auto-launch",
  "block2",

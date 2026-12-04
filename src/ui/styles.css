@@ -1878,6 +1878,57 @@ button.link {
   gap: 8px;
 }
 
+/* 0.8.46：畳んである説明（くわしく） */
+.more-hint {
+  margin: 2px 0 6px;
+}
+.more-hint summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.more-hint[open] summary {
+  margin-bottom: 2px;
+}
+
+/* 0.8.46：この会話の予定の一覧・予定ごとのメール */
+.schedule-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: 45vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.schedule-item {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.schedule-item.off {
+  opacity: 0.7;
+}
+.schedule-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.schedule-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.schedule-mail {
+  margin: 6px 0;
+}
+
 /* 0.6.65：入力欄の文が、決まった時間の頼みに読めるとき（入力欄の上） */
 .schedule-hint {
   display: flex;

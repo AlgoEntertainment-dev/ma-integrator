@@ -964,12 +964,15 @@ pub async fn vault_watch_mail(
     sender: String,
     since: u64,
     skip: Vec<u64>,
+    limit: Option<u32>,
 ) -> Result<Vec<maic_core::vault::imap::MailItem>, String> {
     // 確かめるのは、エンジンの窓（コアが動くところ）だけ。画面の窓・ほかのページからは読めない
     crate::require_host(&window)?;
     let vault = vault_of(&state)?;
     let skip: Vec<u64> = skip.into_iter().take(500).collect();
-    tauri::async_runtime::spawn_blocking(move || vault.list_mail(&mailbox_id, &sender, since, &skip)).await.map_err(|_| "vault_failed".to_string())?
+    // 0.8.46：数を決めなければ、前と同じ 8 通
+    let limit = limit.map_or(8, |n| n as usize);
+    tauri::async_runtime::spawn_blocking(move || vault.list_mail(&mailbox_id, &sender, since, &skip, limit)).await.map_err(|_| "vault_failed".to_string())?
 }
 
 /// 受け箱に入れるかを試す（読むだけ。受信箱のメールの数）

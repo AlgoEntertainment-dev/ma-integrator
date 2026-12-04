@@ -300,13 +300,14 @@ impl Vault {
     }
 
     /// 0.6.65：出来事で動かす。受け箱から、since（エポックからの秒）より後に、決めた送り主から届いたメール（読むだけ。skip の UID は除く）
-    pub fn list_mail(&self, mailbox: &str, sender: &str, since: u64, skip: &[u64]) -> Result<Vec<imap::MailItem>, String> {
+    /// 0.8.46：sender が空なら、送り主を問わない（決まった時間に、届いたメールを全部見る）。limit は、読む数の上限
+    pub fn list_mail(&self, mailbox: &str, sender: &str, since: u64, skip: &[u64], limit: usize) -> Result<Vec<imap::MailItem>, String> {
         let sender = sender.trim();
-        if sender.is_empty() || sender.chars().any(|c| c.is_control() || c == '"' || c == '\\') {
+        if sender.chars().any(|c| c.is_control() || c == '"' || c == '\\') {
             return Err("vault_no_sender".into());
         }
         let (mailbox, password) = self.mailbox_access(mailbox)?;
-        imap::list_mail(&mailbox.host, mailbox.port, &mailbox.user, &password, sender, since, skip)
+        imap::list_mail(&mailbox.host, mailbox.port, &mailbox.user, &password, sender, since, skip, limit)
     }
 
     /// そのログインの受け箱から、since（エポックからの秒）より後に、決めた送り主から届いた、新しいコードを探す。

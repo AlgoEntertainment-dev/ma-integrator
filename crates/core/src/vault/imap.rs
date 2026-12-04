@@ -279,12 +279,17 @@ pub struct MailItem {
 
 /// 出来事で渡す本文の上限（字数）
 const MAIL_TEXT_MAX: usize = 3000;
+/// 0.8.46：一度に読むメールの数の上限
+pub const MAX_LIST: usize = 30;
 
-/// 0.6.65：since（エポックからの秒）より後に、sender から届いたメール（新しいものから MAX_MESSAGES 通。skip の UID は除く）。
+/// 0.6.65：since（エポックからの秒）より後に、sender から届いたメール（新しいものから limit 通。skip の UID は除く）。
+/// 0.8.46：sender が空なら、送り主を問わない（決まった時間に、届いたメールを全部見るとき）。limit は 1〜MAX_LIST
 /// 読むだけ（EXAMINE・BODY.PEEK）。既読にしない
-pub fn list_mail(host: &str, port: u16, user: &str, password: &str, sender: &str, since: u64, skip: &[u64]) -> Result<Vec<MailItem>, String> {
+#[allow(clippy::too_many_arguments)]
+pub fn list_mail(host: &str, port: u16, user: &str, password: &str, sender: &str, since: u64, skip: &[u64], limit: usize) -> Result<Vec<MailItem>, String> {
     let mut session = Session::open(host, port, user, password)?;
-    let r = session.command(&format!("UID SEARCH SINCE {} FROM {}", since_date(since), quote(sender)?))?;
+    let search = if sender.trim().is_empty() { format!("UID SEARCH SINCE {}", since_date(since)) } else { format!("UID SEARCH SINCE {} FROM {}", since_date(since), quote(sender)?) };
+    let r = session.command(&search)?;
     if !r.status.starts_with("OK") {
         session.logout();
         return Err("mail_search_failed".into());
@@ -297,7 +302,7 @@ pub fn list_mail(host: &str, port: u16, user: &str, password: &str, sender: &str
         .filter(|uid| !skip.contains(uid))
         .collect();
     uids.sort_unstable_by(|a, b| b.cmp(a));
-    uids.truncate(MAX_MESSAGES);
+    uids.truncate(limit.clamp(1, MAX_LIST));
     let mut found = Vec::new();
     for uid in uids {
         let r = session.command(&format!("UID FETCH {uid} (INTERNALDATE BODY.PEEK[]<0.{MAX_MESSAGE}>)"))?;
@@ -305,7 +310,7 @@ pub fn list_mail(host: &str, port: u16, user: &str, password: &str, sender: &str
         let Some(at) = internal_date(line).filter(|at| *at >= since) else { continue };
         let Some(raw) = message_body(line) else { continue };
         let mail = super::mail::parse(raw);
-        if !super::mail::from_matches(&mail.from, sender) {
+        if !sender.trim().is_empty() && !super::mail::from_matches(&mail.from, sender) {
             continue;
         }
         found.push(MailItem { uid, at, from: mail.from, subject: mail.subject, text: mail.text.chars().take(MAIL_TEXT_MAX).collect() });
@@ -459,13 +464,18 @@ mod tests {
                 (date(t - 10), mail("Billing <bill@example.com>", "second")),
             ],
         );
-        let list = list_mail("127.0.0.1", server.port, "me", "app-pass", "example.com", t - 60, &[]).unwrap();
+        let list = list_mail("127.0.0.1", server.port, "me", "app-pass", "example.com", t - 60, &[], 8).unwrap();
         assert_eq!(list.iter().map(|m| m.subject.as_str()).collect::<Vec<_>>(), ["first", "second"]);
         assert_eq!(list[0].uid, 2);
         assert!(list[0].text.contains("Invoice body for first"));
         // 見たものは飛ばす
-        let list = list_mail("127.0.0.1", server.port, "me", "app-pass", "example.com", t - 60, &[2]).unwrap();
+        let list = list_mail("127.0.0.1", server.port, "me", "app-pass", "example.com", t - 60, &[2], 8).unwrap();
         assert_eq!(list.iter().map(|m| m.uid).collect::<Vec<_>>(), [4]);
+        // 0.8.46：送り主を決めなければ、全部（古いものは since で外れる）。数の上限は、新しいほうから
+        let list = list_mail("127.0.0.1", server.port, "me", "app-pass", "", t - 60, &[], 8).unwrap();
+        assert_eq!(list.iter().map(|m| m.subject.as_str()).collect::<Vec<_>>(), ["first", "other", "second"]);
+        let list = list_mail("127.0.0.1", server.port, "me", "app-pass", "", t - 60, &[], 2).unwrap();
+        assert_eq!(list.iter().map(|m| m.subject.as_str()).collect::<Vec<_>>(), ["other", "second"]);
         for c in server.commands.lock().unwrap().iter() {
             assert!(!c.contains("STORE") && !c.contains("EXPUNGE") && !c.starts_with("SELECT") && !c.contains("APPEND"), "{c}");
             assert!(!c.starts_with("UID FETCH") || c.contains("BODY.PEEK[]"), "{c}");

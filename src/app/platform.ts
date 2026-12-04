@@ -632,7 +632,8 @@ export interface CorePlatform {
   /** 外のサービスとつなぐ（MCP）。つなぐのは Rust 側。無ければ、使えない */
   mcp?: McpPlatform
   /** 0.6.65：出来事で動かす。保管した受け箱から、決めた送り主のメールを読む（読むだけ。既読にしない）。デスクトップ版だけ */
-  mail?: { list(mailboxId: string, sender: string, since: number, skip: number[]): Promise<MailItem[]> }
+  // 0.8.46：sender が空なら、送り主を問わない。limit は読む数の上限（無ければ 8）
+  mail?: { list(mailboxId: string, sender: string, since: number, skip: number[], limit?: number): Promise<MailItem[]> }
   /** 記憶のメモの置き場所（PC の中）。無ければ、記憶は使えない */
   memory?: MemoryStore
   /** 画像の生成と保存。無ければ、画像は作れない */

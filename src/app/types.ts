@@ -317,8 +317,8 @@ export interface Conversation {
   rewinds?: Rewind[]
   /** 0.6.17：画面のボタンで巻き戻せなかった理由（次に戻せたら消す） */
   rewindError?: { reason: string; at: number }
-  /** 0.6.24：決まった時間に動かす（会話ごとに1つ） */
-  schedule?: Schedule
+  /** 0.6.24：決まった時間に動かす。0.8.46 から、会話ごとにいくつも（0.8.45 までの schedule は、読み込むときに、ここへ移す） */
+  schedules?: Schedule[]
   /** 0.6.65：出来事で動かす（決まった送り主のメール・新しい Issue・CI の失敗） */
   watch?: Watch
   /**

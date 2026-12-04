@@ -6,7 +6,7 @@ import { t } from '../i18n'
 import type { Entry, EntryKind, EntryStatus, ModeConfig, Seat, Usage } from '../engine'
 import type { Conversation, RunRecord } from './types'
 import { normalizeConvLimits } from './limits'
-import { normalizeSchedule } from './schedule'
+import { normalizeSchedules } from './schedule'
 import { normalizeWatch } from './watch'
 import { QUEUE_MAX } from './queue'
 
@@ -181,11 +181,12 @@ export function repairConversation(raw: unknown, defaultBudgetUsd: number): Conv
     if (queued.length > 0) c.queued = queued
     else delete c.queued
   }
-  // 0.6.24：決まった時間に動かす（形が違えば外す）
-  if ('schedule' in c) {
-    const schedule = normalizeSchedule(c.schedule)
-    if (schedule) c.schedule = schedule
-    else delete c.schedule
+  // 0.6.24：決まった時間に動かす（形が違えば外す）。0.8.46：いくつも持てる。0.8.45 までの1つだけの予定は、id 'main' の1つにする
+  if ('schedules' in c || 'schedule' in c) {
+    const schedules = normalizeSchedules(c.schedules, c.schedule)
+    delete c.schedule
+    if (schedules.length > 0) c.schedules = schedules
+    else delete c.schedules
   }
   if ('watch' in c) {
     const watch = normalizeWatch(c.watch)

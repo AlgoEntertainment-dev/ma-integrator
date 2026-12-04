@@ -10,7 +10,7 @@ import type { Conversation } from './types'
 
 /** 2026-12-01（火）の、その時刻 */
 const at = (h: number, m = 0, day = 1): number => new Date(2026, 11, day, h, m, 0, 0).getTime()
-const base: Schedule = { enabled: true, text: 'CI を見て', times: ['08:00'], days: [1, 2, 3, 4, 5] }
+const base: Schedule = { id: 'main', enabled: true, text: 'CI を見て', times: ['08:00'], days: [1, 2, 3, 4, 5] }
 /** 0.6.41 までの形（time の1つだけ） */
 const legacy = { enabled: true, text: 'CI を見て', time: '08:00', days: [1, 2, 3, 4, 5] }
 
@@ -65,9 +65,9 @@ describe('0.6.24：決まった時間（計算）', () => {
 
   it('保存してあった会話を読むとき、形の違う予定は外す', () => {
     const raw = { id: 'c', seats: [], entries: [], runs: [], schedule: { ...legacy, time: 'x' } }
-    expect(repairConversation(raw, 1)?.schedule).toBeUndefined()
-    expect(repairConversation({ ...raw, schedule: base }, 1)?.schedule).toMatchObject({ times: ['08:00'], enabled: true })
-    expect(repairConversation({ ...raw, schedule: legacy }, 1)?.schedule).toMatchObject({ times: ['08:00'], enabled: true })
+    expect(repairConversation(raw, 1)?.schedules?.[0]).toBeUndefined()
+    expect(repairConversation({ ...raw, schedule: base }, 1)?.schedules?.[0]).toMatchObject({ times: ['08:00'], enabled: true })
+    expect(repairConversation({ ...raw, schedule: legacy }, 1)?.schedules?.[0]).toMatchObject({ times: ['08:00'], enabled: true })
   })
 })
 
@@ -103,10 +103,10 @@ describe('0.6.42：1日に何回も・送る先・履歴（計算）', () => {
 
   it('新しい会話で動かすとき：前の回の会話が動いている・答えを待っているときだけ見送る。取り込みは見ない', () => {
     const conv = { seats: [{ providerId: 'cli', modelId: 'claude' }], runs: [{ status: 'running' }], schedule: { ...base, target: 'new' } } as unknown as Conversation
-    expect(scheduleSkip(conv, false, true)).toBeUndefined()
-    expect(scheduleSkip(conv, false, false, { runs: [{ status: 'awaiting_approval' }], seats: [] } as unknown as Conversation)).toBe('busy')
-    expect(scheduleSkip(conv, false, false, { runs: [{ status: 'completed' }], seats: [] } as unknown as Conversation)).toBeUndefined()
-    expect(scheduleSkip({ ...conv, seats: [{ providerId: 'cli', modelId: 'gemini' }] } as unknown as Conversation, false, false)).toBe('google')
+    expect(scheduleSkip(conv, false, true, undefined, 'new')).toBeUndefined()
+    expect(scheduleSkip(conv, false, false, { runs: [{ status: 'awaiting_approval' }], seats: [] } as unknown as Conversation, 'new')).toBe('busy')
+    expect(scheduleSkip(conv, false, false, { runs: [{ status: 'completed' }], seats: [] } as unknown as Conversation, 'new')).toBeUndefined()
+    expect(scheduleSkip({ ...conv, seats: [{ providerId: 'cli', modelId: 'gemini' }] } as unknown as Conversation, false, false, undefined, 'new')).toBe('google')
   })
 })
 
@@ -140,7 +140,7 @@ describe('0.6.24：決まった時間（エンジン）', () => {
     const r = await rig()
     // 9:00 に「毎日 9:00」と決めた：今日の回は、もう過ぎた（送らない）
     r.core.handle({ type: 'schedule_set', convId: r.convId, schedule: { enabled: true, text: 'CI を見て', time: '09:00', days: [0, 1, 2, 3, 4, 5, 6] } })
-    expect(r.conv().schedule).toMatchObject({ enabled: true, lastSlot: at(9) })
+    expect(r.conv().schedules?.[0]).toMatchObject({ enabled: true, lastSlot: at(9) })
     await vi.advanceTimersByTimeAsync(60_000)
     expect(r.conv().entries).toHaveLength(0)
     // 次の日の 9:00 に送る
@@ -150,8 +150,8 @@ describe('0.6.24：決まった時間（エンジン）', () => {
     for (let i = 0; i < 200 && !r.conv().entries.some((e) => e.seatId !== null && e.status === 'done'); i++) await new Promise((res) => setTimeout(res, 5))
     expect(r.conv().entries[0]).toMatchObject({ seatId: null, content: 'CI を見て' })
     expect(r.conv().entries.filter((e) => e.seatId === null)).toHaveLength(1)
-    expect(r.conv().schedule?.last).toMatchObject({ result: 'started' })
-    expect(r.conv().schedule?.lastSlot).toBe(at(9, 0, 2))
+    expect(r.conv().schedules?.[0]?.last).toMatchObject({ result: 'started' })
+    expect(r.conv().schedules?.[0]?.lastSlot).toBe(at(9, 0, 2))
   })
 
   it('Gemini CLI の席がある会話は、送らずに見送った訳を残す。やめたら消える（0.6.31：Antigravity CLI の席は、飛ばさない）', async () => {
@@ -163,9 +163,9 @@ describe('0.6.24：決まった時間（エンジン）', () => {
     vi.setSystemTime(at(8, 0))
     await vi.advanceTimersByTimeAsync(31_000)
     expect(r.conv().entries).toHaveLength(0)
-    expect(r.conv().schedule?.last).toMatchObject({ result: 'skipped', reason: 'google' })
+    expect(r.conv().schedules?.[0]?.last).toMatchObject({ result: 'skipped', reason: 'google' })
     r.core.handle({ type: 'schedule_set', convId: r.convId, schedule: null })
-    expect(r.conv().schedule).toBeUndefined()
+    expect(r.conv().schedules?.[0]).toBeUndefined()
   })
 
   it('0.6.42：毎回新しい会話で動かす（同じ席で、題名に回の時刻）。今すぐ動かすは、回の時刻を進めない', async () => {
@@ -173,7 +173,7 @@ describe('0.6.24：決まった時間（エンジン）', () => {
     vi.setSystemTime(at(7))
     const r = await rig()
     r.core.handle({ type: 'schedule_set', convId: r.convId, schedule: { enabled: true, text: 'CI を見て', times: ['08:00', '20:00'], days: [2], target: 'new' } })
-    expect(r.conv().schedule).toMatchObject({ times: ['08:00', '20:00'], target: 'new' })
+    expect(r.conv().schedules?.[0]).toMatchObject({ times: ['08:00', '20:00'], target: 'new' })
     vi.setSystemTime(at(8, 0))
     await vi.advanceTimersByTimeAsync(31_000)
     vi.useRealTimers()
@@ -184,13 +184,13 @@ describe('0.6.24：決まった時間（エンジン）', () => {
     expect(origin.entries).toHaveLength(0)
     expect(made.entries[0]).toMatchObject({ seatId: null, content: 'CI を見て' })
     expect(made.seats[0]).toMatchObject({ providerId: 'mock', modelId: 'mock/model' })
-    expect(made.schedule).toBeUndefined()
+    expect(made.schedules?.[0]).toBeUndefined()
     expect(made.title).toContain('12/1 08:00')
-    expect(origin.schedule?.history?.[0]).toMatchObject({ result: 'started', convId: made.id })
-    const slot = origin.schedule?.lastSlot
+    expect(origin.schedules?.[0]?.history?.[0]).toMatchObject({ result: 'started', convId: made.id })
+    const slot = origin.schedules?.[0]?.lastSlot
     r.core.handle({ type: 'schedule_run', convId: r.convId })
     for (let i = 0; i < 200 && all().length < 3; i++) await new Promise((res) => setTimeout(res, 5))
-    const after = all().find((c) => c.id === r.convId)!.schedule!
+    const after = all().find((c) => c.id === r.convId)!.schedules![0]
     expect(after.history?.[0]).toMatchObject({ result: 'started', manual: true })
     expect(after.lastSlot).toBe(slot)
     expect(all()).toHaveLength(3)
@@ -244,7 +244,7 @@ describe('0.6.24：決まった時間（エンジン）', () => {
 
     // オン：計画ができたら、そのまま作業へ進み、終わる
     core.handle({ type: 'schedule_set', convId, schedule: { enabled: true, text: 'CI を見て', times: ['03:00'], days: [1], autoApprove: true } })
-    expect(conv().schedule?.autoApprove).toBe(true)
+    expect(conv().schedules?.[0]?.autoApprove).toBe(true)
     core.handle({ type: 'schedule_run', convId })
     await until(() => last()?.status === 'completed')
     expect(last()).toMatchObject({ autoApprove: true, autoApproved: true })
@@ -259,7 +259,7 @@ describe('0.6.24：決まった時間（エンジン）', () => {
 
     // オフ：予約の回でも、承認を待つ
     core.handle({ type: 'schedule_set', convId, schedule: { enabled: true, text: 'CI を見て', times: ['03:00'], days: [1] } })
-    expect(conv().schedule?.autoApprove).toBeUndefined()
+    expect(conv().schedules?.[0]?.autoApprove).toBeUndefined()
     core.handle({ type: 'schedule_run', convId })
     await until(() => conv().runs.length === 3 && last()?.status === 'awaiting_approval')
     expect(last()?.autoApproved).toBeUndefined()
@@ -327,6 +327,6 @@ describe('0.6.24：決まった時間（エンジン）', () => {
   it('形の違う予定は受け付けない', async () => {
     const r = await rig()
     r.core.handle({ type: 'schedule_set', convId: r.convId, schedule: { enabled: true, text: 'x', time: '25:00', days: [1] } })
-    expect(r.conv().schedule).toBeUndefined()
+    expect(r.conv().schedules?.[0]).toBeUndefined()
   })
 })

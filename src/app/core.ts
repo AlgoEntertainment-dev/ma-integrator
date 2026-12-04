@@ -153,7 +153,7 @@ import { parseTalk, talkMessages, TALK_SCHEMA } from '../engine/managerTalk'
 import type { Delivery } from '../engine/types'
 import { CREATE_TOOL, fixRequest, githubServer, parseComments, parseCreated, parseState, parseStatus, prKeys, prText, READ_TOOL, AUTO_FIX_MAX } from './pullRequest'
 import { issueServer, LIST_PAGE_SIZES, LIST_TOOL, listArgs, parseIssue, readArgs, readIssueList } from './issues'
-import { dueSlot, normalizeSchedule, passedSlot, recordRun, scheduleSkip, type ScheduleRun } from './schedule'
+import { dueSlot, mailSinceSec, markMailed, newScheduleId, normalizeSchedule, passedSlot, recordRun, SCHEDULE_GRACE_MS, scheduleMailText, scheduleSkip, SCHEDULES_MAX, type Schedule, type ScheduleMailItem, type ScheduleRun, type ScheduleSkip } from './schedule'
 import { applyWatchInput, CI_TOOL, ciEvents, freshEvents, issueEvents, mailEvents, markWatched, primeWatch, WATCH_EVENTS_MAX, WATCH_TICK_MS, watchText, type Watch, type WatchEvent } from './watch'
 import type { PullRequest } from './types'
 import { PROTOCOL_VERSION, type CoreCommand, type CoreEvent, type CoreEventBody, type CoreState } from './protocol'
@@ -2644,47 +2644,118 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     await messageSeat(convId, seatId, ask.text, false)
   }
 
-  // ---- 0.6.24：決まった時間に動かす（会話ごとに1つ。その時刻に、決めた依頼を送る。人が送るのと同じ流れ） ----
+  // ---- 0.6.24：決まった時間に動かす（その時刻に、決めた依頼を送る。人が送るのと同じ流れ） ----
+  // 0.8.46：会話ごとに、予定をいくつも。予定ごとに、その時間に、前の回から届いたメールを全部読んで、依頼に添えられる
 
   /** 時刻を見る間隔 */
   const SCHEDULE_TICK_MS = 30_000
   let scheduleTimer: ReturnType<typeof setTimeout> | undefined
+  /** いま動かしている予定（メールを読んでいるあいだに、同じ予定を2回動かさない） */
+  const firing = new Set<string>()
 
   /** オンの予定があるときだけ、次に見る時を決める（無ければ、見ない） */
   function armSchedules(): void {
     if (scheduleTimer) clearTimeout(scheduleTimer)
     scheduleTimer = undefined
-    if (!state.conversations.some((c) => c.schedule?.enabled)) return
+    if (!state.conversations.some((c) => c.schedules?.some((s) => s.enabled))) return
     scheduleTimer = setTimeout(() => void tickSchedules(), SCHEDULE_TICK_MS)
   }
 
   async function tickSchedules(now = Date.now()): Promise<void> {
     scheduleTimer = undefined
     for (const conv of state.conversations) {
-      const s = conv.schedule
-      const slot = s ? dueSlot(s, now) : undefined
-      if (!s || slot === undefined) continue
-      await fireSchedule(conv.id, now, slot)
+      for (const s of conv.schedules ?? []) {
+        const slot = dueSlot(s, now)
+        if (slot === undefined) continue
+        await fireSchedule(conv.id, s.id, now, slot)
+      }
     }
     armSchedules()
   }
 
+  /** 0.8.46：予定を1つ書き換える */
+  function updateSchedule(convId: string, scheduleId: string, fn: (s: Schedule) => Schedule): void {
+    updateConv(convId, (c) => (c.schedules?.some((s) => s.id === scheduleId) ? { ...c, schedules: c.schedules.map((s) => (s.id === scheduleId ? fn(s) : s)) } : c))
+  }
+
+  /** 0.8.46：メールを読む（読むだけ。既読にしない）。読めなければ、訳 */
+  async function readScheduleMail(s: Schedule, now: number): Promise<{ items: ScheduleMailItem[] } | { error: string }> {
+    if (!s.mail) return { items: [] }
+    if (!platform.mail) return { error: t.watch.errors.noMail }
+    try {
+      const items = await platform.mail.list(s.mail.mailboxId, '', mailSinceSec(s, now), s.mailSeen ?? [], s.mail.max)
+      return { items: items.filter((m) => !(s.mailSeen ?? []).includes(m.uid)) }
+    } catch (err) {
+      const code = String(err).split(':')[0]
+      return { error: (t.vault.errors[code] ?? errorText(err)).slice(0, 200) }
+    }
+  }
+
   /**
    * 0.6.42：予定の1回を動かす（slot が無ければ「今すぐ動かす」）。動かさない訳があれば、見送った訳を残す。
-   * 新しい会話で動かす予定は、同じ設定（席・方式・予算・上限・作業場所）の会話を作って、そこへ送る
+   * 新しい会話で動かす予定は、同じ設定（席・方式・予算・上限・作業場所）の会話を作って、そこへ送る。
+   * 0.8.46：前の実行が動いている・答えを待っているときは、待つ上限（15 分）のあいだは、次に見る時にもう一度試す（同じ時刻の予定が2つあっても、落とさない）。
+   * メールを読む予定は、前の回から届いたメールを読んで、依頼に添える（読めない・無くて動かさないときは、見送った訳を残す。見送った回のメールは、次の回に渡す）
    */
-  async function fireSchedule(convId: string, now: number, slot?: number): Promise<void> {
+  async function fireSchedule(convId: string, scheduleId: string | undefined, now: number, slot?: number): Promise<void> {
     const conv = find(convId)
-    const s = conv?.schedule
+    const s = scheduleId ? conv?.schedules?.find((x) => x.id === scheduleId) : conv?.schedules?.[0]
     if (!conv || !s || !s.text.trim()) return
-    const toNew = s.target === 'new'
-    const prevId = toNew ? s.history?.find((h) => h.convId)?.convId : undefined
-    const manager = resolveMode(conv.mode, conv.seats.length) === 'manager'
-    const skip = scheduleSkip(conv, !!sendBlocker(conv, state.keys, state.models), !toNew && manager && !!platform.agents && !!unintegratedRun(conv), prevId ? find(prevId) : undefined)
-    const target = !skip && toNew ? spawnScheduled(conv, now) : undefined
-    const entry: ScheduleRun = { at: now, result: skip ? 'skipped' : 'started', ...(skip ? { reason: skip } : {}), ...(slot === undefined ? { manual: true } : {}), ...(target ? { convId: target } : {}) }
-    updateConv(convId, (c) => (c.schedule ? { ...c, schedule: { ...recordRun(c.schedule, entry), ...(slot !== undefined ? { lastSlot: slot } : {}) } } : c))
-    if (!skip) await send(target ?? convId, s.text, undefined, undefined, undefined, undefined, undefined, { autoApprove: s.autoApprove === true })
+    const key = `${convId}/${s.id}`
+    if (firing.has(key)) return
+    firing.add(key)
+    try {
+      const toNew = s.target === 'new'
+      const prevId = toNew ? s.history?.find((h) => h.convId)?.convId : undefined
+      const manager = resolveMode(conv.mode, conv.seats.length) === 'manager'
+      let skip: ScheduleSkip | undefined = scheduleSkip(conv, !!sendBlocker(conv, state.keys, state.models), !toNew && manager && !!platform.agents && !!unintegratedRun(conv), prevId ? find(prevId) : undefined, s.target)
+      // 待つ上限の中なら、見送らずに、次に見る時にもう一度
+      if (skip === 'busy' && slot !== undefined && now - slot < SCHEDULE_GRACE_MS - SCHEDULE_TICK_MS) return
+      let mail: ScheduleMailItem[] | undefined
+      let error: string | undefined
+      if (!skip && s.mail) {
+        // 読んでいるあいだに、同じ回を2回動かさない
+        if (slot !== undefined) updateSchedule(convId, s.id, (x) => ({ ...x, lastSlot: slot }))
+        const read = await readScheduleMail(s, now)
+        if ('error' in read) {
+          skip = 'mail'
+          error = read.error
+        } else {
+          mail = read.items
+          if (mail.length === 0 && s.mail.skipEmpty) skip = 'nomail'
+        }
+      }
+      const live = find(convId)
+      const current = live?.schedules?.find((x) => x.id === s.id)
+      // 読んでいるあいだに、予定を消した・会話を消した
+      if (!live || !current) return
+      const target = !skip && toNew ? spawnScheduled(live, now) : undefined
+      const entry: ScheduleRun = {
+        at: now,
+        result: skip ? 'skipped' : 'started',
+        ...(skip ? { reason: skip } : {}),
+        ...(slot === undefined ? { manual: true } : {}),
+        ...(target ? { convId: target } : {}),
+        ...(mail && !skip ? { mails: mail.length } : {}),
+        ...(error ? { error } : {}),
+      }
+      updateSchedule(convId, s.id, (x) => {
+        const recorded = { ...recordRun(x, entry), ...(slot !== undefined ? { lastSlot: Math.max(slot, x.lastSlot ?? -Infinity) } : {}) }
+        return mail && !skip ? markMailed(recorded, mail.map((m) => m.uid), now) : recorded
+      })
+      if (skip) return
+      const g = t.schedule
+      const text = mail ? scheduleMailText(current.text, mail, { title: g.mailTitle, none: g.mailNone, note: t.watch.eventsNote, item: g.mailItem }, (ms) => whenText(ms)) : current.text
+      await send(target ?? convId, text, undefined, undefined, undefined, undefined, undefined, { autoApprove: current.autoApprove === true })
+    } finally {
+      firing.delete(key)
+    }
+  }
+
+  /** 0.8.46：メールの届いた時刻（この PC の時刻） */
+  function whenText(ms: number): string {
+    const d = new Date(ms)
+    return t.schedule.when(d.getMonth() + 1, d.getDate(), t.schedule.days[d.getDay()], `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
   }
 
   /** 0.6.42：予定の回のための、新しい会話（同じ席・方式・予算・上限・作業場所。会話の中身と予定は写さない） */
@@ -2715,26 +2786,51 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
     return id
   }
 
-  /** 決まった時間の予定を決める・やめる。今日の時刻をもう過ぎていれば、次の回から（決めてすぐには動かさない） */
-  function setSchedule(convId: string, raw: unknown): void {
+  /**
+   * 決まった時間の予定を決める・やめる。今日の時刻をもう過ぎていれば、次の回から（決めてすぐには動かさない）。
+   * 0.8.46：add は新しい予定を足す。scheduleId はその予定を書き換える（null は、その予定を消す）。
+   * どちらも無いもの（0.8.45 までの画面から）は、1つ目の予定を書き換える（null は、1つ目を消す）
+   */
+  function setSchedule(convId: string, raw: unknown, scheduleId?: unknown, add?: unknown): void {
     const conv = find(convId)
     if (!conv) return
+    const list = conv.schedules ?? []
+    const id = typeof scheduleId === 'string' ? scheduleId : add === true ? undefined : list[0]?.id
+    const old = id ? list.find((s) => s.id === id) : undefined
     if (raw === null) {
+      if (!old) return
       updateConv(convId, (c) => {
-        const { schedule: _old, ...rest } = c
-        return rest
+        const rest = (c.schedules ?? []).filter((s) => s.id !== old.id)
+        if (rest.length > 0) return { ...c, schedules: rest }
+        const { schedules: _s, ...without } = c
+        return without
       })
       return armSchedules()
     }
-    const next = normalizeSchedule(raw)
+    // 書き換える予定が、もう無い（ほかの画面で消した）
+    if (typeof scheduleId === 'string' && !old) return
+    if (!old && list.length >= SCHEDULES_MAX) return
+    const nextId = old?.id ?? newScheduleId(list, () => newId().replace(/-/g, '').slice(0, 10))
+    const next = normalizeSchedule(raw, nextId)
     if (!next) return
     const passed = passedSlot(next, Date.now())
-    const lastSlot = Math.max(conv.schedule?.lastSlot ?? -Infinity, passed ?? -Infinity)
-    const { lastSlot: _l, last: _x, history: _h, ...fresh } = next
-    updateConv(convId, (c) => ({
-      ...c,
-      schedule: { ...fresh, ...(Number.isFinite(lastSlot) ? { lastSlot } : {}), ...(c.schedule?.last ? { last: c.schedule.last } : {}), ...(c.schedule?.history ? { history: c.schedule.history } : {}) },
-    }))
+    const lastSlot = Math.max(old?.lastSlot ?? -Infinity, passed ?? -Infinity)
+    const { lastSlot: _l, last: _x, history: _h, mailSince: _ms, mailSeen: _mn, ...fresh } = next
+    // 受け箱を変えたら、読んだ印は使わない（次の回は、24 時間前から）
+    const sameBox = !!old?.mail && !!fresh.mail && old.mail.mailboxId === fresh.mail.mailboxId
+    const merged: Schedule = {
+      ...fresh,
+      id: nextId,
+      ...(Number.isFinite(lastSlot) ? { lastSlot } : {}),
+      ...(old?.last ? { last: old.last } : {}),
+      ...(old?.history ? { history: old.history } : {}),
+      ...(sameBox && old?.mailSince !== undefined ? { mailSince: old.mailSince } : {}),
+      ...(sameBox && old?.mailSeen ? { mailSeen: old.mailSeen } : {}),
+    }
+    updateConv(convId, (c) => {
+      const cur = c.schedules ?? []
+      return { ...c, schedules: cur.some((s) => s.id === nextId) ? cur.map((s) => (s.id === nextId ? merged : s)) : [...cur, merged] }
+    })
     armSchedules()
   }
 
@@ -4252,9 +4348,9 @@ export function createCore(platform: CorePlatform, emit: (event: CoreEvent) => v
       case 'issue_list':
         return void listIssues(command.convId, origin)
       case 'schedule_set':
-        return setSchedule(command.convId, command.schedule)
+        return setSchedule(command.convId, command.schedule, command.scheduleId, command.add)
       case 'schedule_run':
-        return void fireSchedule(command.convId, Date.now())
+        return void fireSchedule(command.convId, command.scheduleId, Date.now())
       case 'watch_set':
         return setWatch(command.convId, command.watch)
       case 'watch_check':

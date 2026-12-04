@@ -198,9 +198,10 @@ export type CoreCommandBody =
   /** エージェントの作業の、差分の全体か、全部の出力（ログ）を送ってもらう（agent_view のイベントで届く） */
   | { type: 'agent_view'; convId: string; runId: string; taskId: string; what: 'diff' | 'log' }
   /** 0.6.24：決まった時間に動かす（null は、やめる）。送る依頼・時刻・曜日 */
-  | { type: 'schedule_set'; convId: string; schedule: ScheduleInput | null }
-  // 0.6.42：予定を、今すぐ1回動かす（見送る訳があれば、見送る）
-  | { type: 'schedule_run'; convId: string }
+  // 0.8.46：add は新しい予定を足す・scheduleId はその予定を書き換える（null は消す）。どちらも無ければ、1つ目の予定
+  | { type: 'schedule_set'; convId: string; schedule: ScheduleInput | null; scheduleId?: string; add?: boolean }
+  // 0.6.42：予定を、今すぐ1回動かす（見送る訳があれば、見送る）。0.8.46：scheduleId が無ければ、1つ目
+  | { type: 'schedule_run'; convId: string; scheduleId?: string }
   /** 0.6.65：出来事で動かす（null は、やめる） */
   | { type: 'watch_set'; convId: string; watch: WatchInput | null }
   /** 0.6.65：出来事を、いま確かめる */
